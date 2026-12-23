@@ -637,12 +637,8 @@ input[type="range"] {
   display: inline-block;
 }
 
-.boundary-swatch.district {
-  border-top: 2px dashed #8dc9c0;
-}
-
-.boundary-swatch.pkgo {
-  border-top: 2px solid #f0d99c;
+.boundary-swatch.municipal {
+  border-top: 2px dashed #e5d09a;
 }
 
 @media (max-width: 760px) {
