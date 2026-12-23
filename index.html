@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#081116" />
+    <meta name="description" content="Интерактивная 3D-модель рельефа Камчатки на основе открытых цифровых моделей высот." />
+    <title>КАМЧАТКА / Цифровой рельеф</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <div id="map" aria-label="Интерактивная трёхмерная карта рельефа Камчатки"></div>
+      <div class="map-vignette" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Камчатка, цифровой рельеф">
+          <span class="brand-mark">К</span>
+          <span class="brand-copy">
+            <strong>КАМЧАТКА</strong>
+            <small>DIGITAL TERRAIN PROJECT</small>
+          </span>
+        </a>
+        <div class="topbar-meta">
+          <span class="layer-chip"><span class="chip-dot"></span> 3D RELIEF / DEM</span>
+          <div class="system-status" id="system-status">
+            <span class="status-light"></span>
+            <span id="status-text">ПОДКЛЮЧЕНИЕ К DEM</span>
+          </div>
+        </div>
+      </header>
+
+      <aside class="control-panel">
+        <div class="panel-kicker">01 / БАЗОВЫЙ СЛОЙ</div>
+        <h1>Цифровой<br /><em>рельеф</em></h1>
+        <p class="panel-intro">Реальная геометрия высот. Без дорог, подписей и искусственных объектов.</p>
+
+        <div class="panel-divider"></div>
+
+        <section class="control-section" aria-labelledby="terrain-heading">
+          <div class="section-heading">
+            <span class="section-index">A</span>
+            <h2 id="terrain-heading">Вертикальный масштаб</h2>
+          </div>
+          <div class="slider-line">
+            <input id="exaggeration" type="range" min="0.7" max="2.8" step="0.1" value="1.3" />
+            <output id="exaggeration-value" for="exaggeration">1.3×</output>
+          </div>
+          <div class="range-labels"><span>РЕАЛЬНЫЙ</span><span>УСИЛЕННЫЙ</span></div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <span class="section-index">B</span>
+            <h2>Камера</h2>
+          </div>
+          <div class="button-row">
+            <button class="tool-button" id="tilt-button" type="button">Наклон</button>
+            <button class="tool-button" id="north-button" type="button">На север</button>
+          </div>
+          <button class="reset-button" id="reset-button" type="button">
+            <span>↗</span> Вернуть обзор Камчатки
+          </button>
+        </section>
+
+        <div class="panel-divider"></div>
+
+        <section class="source-block">
+          <div class="source-label">АКТИВНЫЙ ИСТОЧНИК ВЫСОТ</div>
+          <strong>Tilezen / AWS Open Data</strong>
+          <p>Составные открытые DEM-тайлы. Детализация зависит от широты и масштаба.</p>
+          <div class="source-tags">
+            <span>ArcticDEM</span><span>SRTM</span><span>GMTED2010</span><span>ETOPO1</span>
+          </div>
+          <a class="source-link" href="https://github.com/tilezen/joerd/blob/master/docs/data-sources.md" target="_blank" rel="noreferrer">Состав и происхождение данных ↗</a>
+        </section>
+
+        <div class="panel-footnote">
+          Независимая сверка Copernicus, ALOS и ASTER будет добавлена в этап объединения DEM.
+        </div>
+      </aside>
+
+      <div class="map-caption">
+        <span class="caption-line"></span>
+        <span>КАМЧАТСКИЙ ПОЛУОСТРОВ И ПРИЛЕГАЮЩИЕ ОСТРОВА</span>
+      </div>
+
+      <div class="coordinate-readout" id="coordinate-readout">57.00° N&nbsp;&nbsp; 160.00° E</div>
+      <div class="loading-indicator" id="loading-indicator">
+        <span class="loading-spinner"></span>
+        <span id="loading-text">ЗАГРУЗКА МОДЕЛИ ВЫСОТ…</span>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
