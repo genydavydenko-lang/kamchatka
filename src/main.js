@@ -8,25 +8,25 @@ import {
 import maplibreWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
-import { registerSeaLevelDemProtocol } from './terrain.js';
+import { registerFabdemProtocol } from './terrain.js';
 
 setWorkerUrl(maplibreWorker);
-registerSeaLevelDemProtocol();
+registerFabdemProtocol();
 
-// Ограничиваем проект югом Камчатки: ПКГО и Елизовским районом.
-// Это рабочая область просмотра, а не утверждение о точном кадастровом контуре.
-const SOUTH_KAMCHATKA_BOUNDS = [
-  [155.45, 51.35],
-  [161.65, 55.45]
+const DEM_SOURCE = 'kamchatka-dtm';
+const WATER_SOURCE = 'openfreemap-water';
+
+// Область включает южную и центральную Камчатку: от южной оконечности
+// через ПКГО, Елизово, Мильково и Усть-Камчатск до района Хайрюзово.
+const KAMCHATKA_BOUNDS = [
+  [154.2, 50.2],
+  [164.5, 59.0]
 ];
 
 const MAP_LIMITS = [
-  [154.65, 50.85],
-  [162.35, 56.0]
+  [153.9, 49.9],
+  [164.8, 59.3]
 ];
-
-const DEM_SOURCE = 'kamchatka-dem';
-const WATER_SOURCE = 'openmaptiles';
 
 const ui = {
   status: document.querySelector('#system-status'),
@@ -48,19 +48,19 @@ const map = new Map({
     sources: {
       [DEM_SOURCE]: {
         type: 'raster-dem',
-        tiles: [
-          'sea-level-dem://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
-        ],
+        tiles: ['fabdem://tiles/{z}/{x}/{y}.png'],
         tileSize: 256,
-        minzoom: 0,
-        maxzoom: 15,
+        minzoom: 5,
+        maxzoom: 14,
         encoding: 'terrarium',
-        attribution: 'Elevation: Tilezen / Mapzen Terrain Tiles; underlying sources include SRTM, GMTED2010 and ETOPO1.'
+        attribution:
+          'Elevation: FABDEM v1.2, University of Bristol / Fondazione LINKS. © Copernicus DEM.'
       },
       [WATER_SOURCE]: {
         type: 'vector',
         url: 'https://tiles.openfreemap.org/planet',
-        attribution: 'Water polygons: © OpenMapTiles, data from © OpenStreetMap contributors.'
+        attribution:
+          'Water geometry: © OpenMapTiles, © OpenStreetMap contributors.'
       }
     },
     layers: [
@@ -68,7 +68,7 @@ const map = new Map({
         id: 'ocean-background',
         type: 'background',
         paint: {
-          'background-color': '#0a2e45'
+          'background-color': '#0b3042'
         }
       },
       {
@@ -80,16 +80,15 @@ const map = new Map({
             'interpolate',
             ['linear'],
             ['elevation'],
-            -100, '#16445d',
-            0, '#245e70',
-            1, '#718d60',
-            100, '#8fa36a',
-            300, '#b8b77c',
-            650, '#c5a174',
-            1100, '#a7836d',
-            1700, '#8d7b70',
-            2350, '#c8c7bf',
-            3150, '#f3f0e7'
+            0, '#66815a',
+            50, '#839868',
+            150, '#a7aa75',
+            350, '#c2a277',
+            700, '#b88a6e',
+            1200, '#9e7d70',
+            1800, '#8a8078',
+            2400, '#c5c6bf',
+            3200, '#f2f0e9'
           ],
           'color-relief-opacity': 1
         }
@@ -102,10 +101,10 @@ const map = new Map({
           'hillshade-method': 'multidirectional',
           'hillshade-illumination-direction': [225, 270, 315, 0],
           'hillshade-illumination-altitude': [35, 40, 45, 35],
-          'hillshade-exaggeration': 0.58,
-          'hillshade-shadow-color': '#35483f',
-          'hillshade-highlight-color': '#f0ead8',
-          'hillshade-accent-color': '#657363'
+          'hillshade-exaggeration': 0.38,
+          'hillshade-shadow-color': '#435347',
+          'hillshade-highlight-color': '#e8e4d7',
+          'hillshade-accent-color': '#687564'
         }
       },
       {
@@ -113,22 +112,16 @@ const map = new Map({
         type: 'fill',
         source: WATER_SOURCE,
         'source-layer': 'water',
-        filter: [
-          'match',
-          ['get', 'class'],
-          ['ocean', 'lake', 'pond', 'river'],
-          true,
-          false
-        ],
         paint: {
           'fill-color': [
             'match',
             ['get', 'class'],
-            'ocean', '#103f5d',
+            'ocean', '#103f5a',
             'lake', '#286a82',
             'pond', '#367d90',
             'river', '#367d90',
-            '#286a82'
+            'reservoir', '#286a82',
+            '#1a536d'
           ],
           'fill-opacity': 1,
           'fill-antialias': true
@@ -139,66 +132,33 @@ const map = new Map({
         type: 'line',
         source: WATER_SOURCE,
         'source-layer': 'water',
-        filter: [
-          'match',
-          ['get', 'class'],
-          ['ocean', 'lake', 'pond', 'river'],
-          true,
-          false
-        ],
         paint: {
-          'line-color': '#76aebc',
-          'line-opacity': 0.48,
+          'line-color': '#78aebc',
+          'line-opacity': 0.35,
           'line-width': [
             'interpolate',
             ['linear'],
             ['zoom'],
-            5, 0.45,
-            10, 1.15,
-            14, 1.8
+            5, 0.35,
+            9, 0.8,
+            13, 1.35
           ]
-        }
-      },
-      {
-        id: 'municipal-boundaries',
-        type: 'line',
-        source: WATER_SOURCE,
-        'source-layer': 'boundary',
-        filter: [
-          'match',
-          ['get', 'admin_level'],
-          [6, 7, 8],
-          true,
-          false
-        ],
-        paint: {
-          'line-color': '#e5d09a',
-          'line-opacity': 0.72,
-          'line-width': [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            7, 0.7,
-            10, 1.7,
-            13, 2.6
-          ],
-          'line-dasharray': [3.2, 1.9]
         }
       }
     ]
   },
-  center: [158.72, 53.2],
-  zoom: 6.2,
-  pitch: 59,
-  bearing: -14,
-  minZoom: 5.3,
-  maxZoom: 14.5,
-  maxPitch: 82,
+  center: [159.2, 54.8],
+  zoom: 5.9,
+  pitch: 55,
+  bearing: -12,
+  minZoom: 5.35,
+  maxZoom: 14,
+  maxPitch: 80,
   maxBounds: MAP_LIMITS,
   renderWorldCopies: false,
-  antialias: true,
+  antialias: false,
   attributionControl: false,
-  fadeDuration: 120
+  fadeDuration: 80
 });
 
 map.addControl(
@@ -222,7 +182,7 @@ map.addControl(
   new AttributionControl({
     compact: true,
     customAttribution:
-      'Terrain: Tilezen / Mapzen · Water: OpenMapTiles · © OpenStreetMap contributors'
+      'FABDEM v1.2 · © Copernicus DEM · Water: OpenMapTiles / OpenStreetMap'
   }),
   'bottom-right'
 );
@@ -236,17 +196,17 @@ function hideLoading() {
   ui.loading.classList.add('is-hidden');
 }
 
-function fitSouthernKamchatka(duration = 900) {
-  map.fitBounds(SOUTH_KAMCHATKA_BOUNDS, {
+function fitKamchatka(duration = 900) {
+  map.fitBounds(KAMCHATKA_BOUNDS, {
     padding: {
-      top: 112,
-      right: 48,
-      bottom: 60,
-      left: 328
+      top: 108,
+      right: 42,
+      bottom: 58,
+      left: 320
     },
-    maxZoom: 7.25,
-    pitch: 59,
-    bearing: -14,
+    maxZoom: 6.05,
+    pitch: 55,
+    bearing: -12,
     duration
   });
 }
@@ -257,30 +217,30 @@ map.once('load', () => {
     exaggeration: Number(ui.exaggeration.value)
   });
 
-  fitSouthernKamchatka(0);
-  setStatus('ЗАГРУЗКА РЕЛЬЕФА И ВОДЫ', 'loading');
-  ui.loadingText.textContent = 'ПОЛУЧЕНИЕ DEM И ГИДРОГРАФИИ…';
+  fitKamchatka(0);
+  setStatus('ЗАГРУЗКА МОДЕЛИ ГОЛОЙ ЗЕМЛИ', 'loading');
+  ui.loadingText.textContent = 'ЗАГРУЗКА FABDEM И ВОДНОЙ МАСКИ…';
 });
 
 map.on('idle', () => {
   if (!map.isStyleLoaded()) return;
-  setStatus('3D РЕЛЬЕФ АКТИВЕН', 'ready');
-  ui.loadingText.textContent = 'РЕЛЬЕФ И ВОДА ЗАГРУЖЕНЫ';
+  setStatus('FABDEM / DTM АКТИВЕН', 'ready');
+  ui.loadingText.textContent = 'РЕЛЬЕФ ГОТОВ';
   hideLoading();
 });
 
 map.on('error', (event) => {
   const message = event?.error?.message || 'Unknown map data error';
-  console.error('[Kamchatka map]', message);
+  console.error('[Kamchatka DTM]', message);
 
   if (event?.sourceId === DEM_SOURCE) {
-    setStatus('ОШИБКА DEM', 'error');
+    setStatus('ОШИБКА ЗАГРУЗКИ DTM', 'error');
     ui.loadingText.textContent =
-      'Не удалось получить тайлы высот. Проверь подключение к AWS Open Data.';
+      'Не удалось подготовить рельеф. Проверь интернет и доступ к FABDEM.';
     ui.loading.classList.remove('is-hidden');
   } else if (event?.sourceId === WATER_SOURCE) {
     console.warn('[Kamchatka water]', message);
-    setStatus('РЕЛЬЕФ ЗАГРУЖЕН / ВОДА НЕДОСТУПНА', 'loading');
+    setStatus('DTM ЗАГРУЖЕН / ВОДНЫЙ СЛОЙ НЕДОСТУПЕН', 'loading');
   }
 });
 
@@ -296,21 +256,15 @@ ui.exaggeration.addEventListener('input', () => {
   });
 });
 
-ui.reset.addEventListener('click', () => fitSouthernKamchatka(850));
+ui.reset.addEventListener('click', () => fitKamchatka(850));
 
 ui.tilt.addEventListener('click', () => {
-  const targetPitch = map.getPitch() > 40 ? 24 : 62;
-  map.easeTo({
-    pitch: targetPitch,
-    duration: 650
-  });
+  const targetPitch = map.getPitch() > 40 ? 22 : 58;
+  map.easeTo({ pitch: targetPitch, duration: 600 });
 });
 
 ui.north.addEventListener('click', () => {
-  map.easeTo({
-    bearing: 0,
-    duration: 500
-  });
+  map.easeTo({ bearing: 0, duration: 500 });
 });
 
 map.on('mousemove', (event) => {
@@ -321,18 +275,16 @@ map.on('mousemove', (event) => {
 
 map.on('movestart', () => {
   ui.loading.classList.remove('is-hidden');
-  ui.loadingText.textContent = 'ОБНОВЛЕНИЕ ТАЙЛОВ РЕЛЬЕФА…';
+  ui.loadingText.textContent = 'ЗАГРУЗКА ТАЙЛОВ РЕЛЬЕФА…';
 });
 
 map.on('moveend', () => {
-  if (map.isSourceLoaded(DEM_SOURCE)) {
-    hideLoading();
-  }
+  if (map.isSourceLoaded(DEM_SOURCE)) hideLoading();
 });
 
 window.setTimeout(() => {
   if (!map.isSourceLoaded(DEM_SOURCE)) {
     ui.loadingText.textContent =
-      'ТАЙЛЫ ЕЩЁ ЗАГРУЖАЮТСЯ. ПЕРВЫЙ ЗАПУСК МОЖЕТ ЗАНЯТЬ ВРЕМЯ.';
+      'ПЕРВЫЕ ТАЙЛЫ ЗАГРУЖАЮТСЯ. ПОСЛЕ ЭТОГО ОНИ БУДУТ БРАТЬСЯ ИЗ КЭША.';
   }
 }, 12000);

@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#081923" />
-    <meta name="description" content="Интерактивная 3D-модель рельефа Петропавловска-Камчатского и Елизовского района." />
-    <title>КАМЧАТКА / ПКГО + Елизовский район</title>
+    <meta name="description" content="3D-модель естественного рельефа Камчатского полуострова на основе FABDEM DTM." />
+    <title>КАМЧАТКА / FABDEM Terrain</title>
   </head>
   <body>
     <main class="app-shell">
-      <div id="map" aria-label="Интерактивный трёхмерный рельеф Петропавловска-Камчатского и Елизовского района"></div>
+      <div id="map" aria-label="Трёхмерная карта естественного рельефа Камчатского полуострова"></div>
       <div class="map-vignette" aria-hidden="true"></div>
 
       <header class="topbar">
@@ -17,35 +17,35 @@
           <span class="brand-mark">К</span>
           <span class="brand-copy">
             <strong>КАМЧАТКА</strong>
-            <small>ПКГО + ЕЛИЗОВСКИЙ РАЙОН</small>
+            <small>ЦИФРОВАЯ МОДЕЛЬ РЕЛЬЕФА</small>
           </span>
         </a>
         <div class="topbar-meta">
-          <span class="layer-chip"><span class="chip-dot"></span> 3D RELIEF / SEA LEVEL</span>
+          <span class="layer-chip"><span class="chip-dot"></span> DTM / 30 М</span>
           <div class="system-status" id="system-status">
             <span class="status-light"></span>
-            <span id="status-text">ПОДКЛЮЧЕНИЕ К DEM</span>
+            <span id="status-text">ПОДКЛЮЧЕНИЕ К FABDEM</span>
           </div>
         </div>
       </header>
 
       <aside class="control-panel">
-        <div class="panel-kicker">01 / РЕЛЬЕФ ЮГА КАМЧАТКИ</div>
-        <h1>Земля и<br /><em>уровень моря</em></h1>
-        <p class="panel-intro">Фокус на Петропавловске-Камчатском и Елизовском районе. Без дорог и зданий на этом этапе.</p>
+        <div class="panel-kicker">01 / КАМЧАТСКИЙ ПОЛУОСТРОВ</div>
+        <h1>Естественный<br /><em>рельеф</em></h1>
+        <p class="panel-intro">Основа — модель голой земли. Высоты крыш и кроны деревьев не используются как форма местности.</p>
 
         <div class="panel-divider"></div>
 
         <section class="control-section" aria-labelledby="terrain-heading">
           <div class="section-heading">
             <span class="section-index">A</span>
-            <h2 id="terrain-heading">Выразительность рельефа</h2>
+            <h2 id="terrain-heading">Вертикальный масштаб</h2>
           </div>
           <div class="slider-line">
-            <input id="exaggeration" type="range" min="0.8" max="3.5" step="0.1" value="2.1" />
-            <output id="exaggeration-value" for="exaggeration">2.1×</output>
+            <input id="exaggeration" type="range" min="0.8" max="2.8" step="0.1" value="1.5" />
+            <output id="exaggeration-value" for="exaggeration">1.5×</output>
           </div>
-          <div class="range-labels"><span>БЛИЖЕ К РЕАЛЬНОСТИ</span><span>ВЫРАЗИТЕЛЬНЕЕ</span></div>
+          <div class="range-labels"><span>РЕАЛЬНЫЙ</span><span>УСИЛЕННЫЙ</span></div>
         </section>
 
         <section class="control-section">
@@ -58,14 +58,14 @@
             <button class="tool-button" id="north-button" type="button">На север</button>
           </div>
           <button class="reset-button" id="reset-button" type="button">
-            <span>↗</span> Вернуть обзор ПКГО и района
+            <span>↗</span> Весь полуостров
           </button>
         </section>
 
         <div class="panel-divider"></div>
 
-        <section class="height-legend" aria-label="Цветовая шкала высот">
-          <div class="source-label">ЦВЕТОВАЯ ШКАЛА ВЫСОТ</div>
+        <section class="height-legend" aria-label="Шкала высот">
+          <div class="source-label">ВЫСОТА НАД УРОВНЕМ МОРЯ</div>
           <div class="height-gradient"></div>
           <div class="height-labels">
             <span>0 м</span><span>500 м</span><span>1500 м</span><span>3000+ м</span>
@@ -75,46 +75,38 @@
         <section class="sea-level-card">
           <span class="sea-symbol"></span>
           <div>
-            <strong>УРОВЕНЬ МОРЯ</strong>
-            <small>0 метров · единая горизонтальная поверхность</small>
-          </div>
-        </section>
-
-        <section class="boundary-legend">
-          <div class="source-label">АДМИНИСТРАТИВНЫЕ ГРАНИЦЫ</div>
-          <div class="boundary-item">
-            <span class="boundary-swatch municipal"></span>
-            <span>Муниципальные границы из OpenStreetMap</span>
+            <strong>МОРСКАЯ ПОВЕРХНОСТЬ</strong>
+            <small>0 метров · дно не участвует в 3D-рельефе</small>
           </div>
         </section>
 
         <div class="panel-divider"></div>
 
         <section class="source-block">
-          <div class="source-label">ИСТОЧНИКИ ДАННЫХ</div>
-          <strong>Tilezen DEM + OpenFreeMap</strong>
-          <p>Высоты обрезаются на отметке 0 м. Океан, озёра и водоёмы отрисовываются отдельными водными полигонами.</p>
+          <div class="source-label">АКТИВНАЯ МОДЕЛЬ ВЫСОТ</div>
+          <strong>FABDEM v1.2 · DTM</strong>
+          <p>Около 30 м. Удалены систематические высотные смещения от зданий и лесной кроны. Высоты запрашиваются по мере просмотра и сохраняются в локальный кэш.</p>
           <div class="source-tags">
-            <span>Terrarium DEM</span><span>OSM Water</span><span>OpenMapTiles</span>
+            <span>BARE EARTH</span><span>30 М</span><span>COG</span>
           </div>
-          <a class="source-link" href="https://github.com/tilezen/joerd/blob/master/docs/data-sources.md" target="_blank" rel="noreferrer">Источники высот ↗</a>
-          <a class="source-link" href="https://openfreemap.org/" target="_blank" rel="noreferrer">Водные полигоны ↗</a>
+          <a class="source-link" href="https://research-information.bris.ac.uk/en/datasets/fabdem-v1-2/" target="_blank" rel="noreferrer">Документация FABDEM ↗</a>
+          <a class="source-link" href="https://openfreemap.org/" target="_blank" rel="noreferrer">Водная маска ↗</a>
         </section>
 
         <div class="panel-footnote">
-          Подводная батиметрия скрыта: всё ниже нуля обрезано до уровня моря. Это устраняет подводные «горы», но не меняет высоты суши выше 0 м.
+          Покрытие: от юга полуострова до района Хайрюзово. Данные FABDEM имеют разрешение около 30 м и не заменяют геодезическую съёмку.
         </div>
       </aside>
 
       <div class="map-caption">
         <span class="caption-line"></span>
-        <span>ПЕТРОПАВЛОВСК-КАМЧАТСКИЙ И ЕЛИЗОВСКИЙ РАЙОН</span>
+        <span>КАМЧАТСКИЙ ПОЛУОСТРОВ · ЮГ И ЦЕНТР</span>
       </div>
 
-      <div class="coordinate-readout" id="coordinate-readout">53.000° N&nbsp;&nbsp; 158.700° E</div>
+      <div class="coordinate-readout" id="coordinate-readout">54.800° N&nbsp;&nbsp; 159.200° E</div>
       <div class="loading-indicator" id="loading-indicator">
         <span class="loading-spinner"></span>
-        <span id="loading-text">ЗАГРУЗКА МОДЕЛИ ВЫСОТ…</span>
+        <span id="loading-text">ЗАГРУЗКА МОДЕЛИ РЕЛЬЕФА…</span>
       </div>
     </main>
     <script type="module" src="/src/main.js"></script>

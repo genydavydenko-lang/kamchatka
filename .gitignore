@@ -1,5 +1,6 @@
 node_modules/
 dist/
 .vite/
+data/cache/
 .DS_Store
 *.log
