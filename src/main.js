@@ -255,7 +255,7 @@ function fitSouthernKamchatka(duration = 900) {
       bottom: 60,
       left: 328
     },
-    maxZoom: 6.45,
+    maxZoom: 7.25,
     pitch: 59,
     bearing: -14,
     duration
