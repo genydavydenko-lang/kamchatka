@@ -2,13 +2,15 @@ import {
   Map,
   NavigationControl,
   ScaleControl,
-  AttributionControl
+  AttributionControl,
+  setWorkerUrl
 } from 'maplibre-gl';
 import maplibreWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 import { registerSeaLevelDemProtocol } from './terrain.js';
 
+setWorkerUrl(maplibreWorker);
 registerSeaLevelDemProtocol();
 
 // Ограничиваем проект югом Камчатки: ПКГО и Елизовским районом.
