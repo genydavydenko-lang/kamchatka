@@ -160,42 +160,29 @@ const map = new Map({
         }
       },
       {
-        id: 'elizovsky-district-boundary',
+        id: 'municipal-boundaries',
         type: 'line',
         source: WATER_SOURCE,
         'source-layer': 'boundary',
-        filter: ['==', ['id'], 1783592],
+        filter: [
+          'match',
+          ['get', 'admin_level'],
+          [6, 7, 8],
+          true,
+          false
+        ],
         paint: {
-          'line-color': '#8dc9c0',
-          'line-opacity': 0.9,
+          'line-color': '#e5d09a',
+          'line-opacity': 0.72,
           'line-width': [
             'interpolate',
             ['linear'],
             ['zoom'],
-            5, 1.1,
-            9, 2,
-            13, 3
+            7, 0.7,
+            10, 1.7,
+            13, 2.6
           ],
-          'line-dasharray': [2.4, 1.6]
-        }
-      },
-      {
-        id: 'pkgo-boundary',
-        type: 'line',
-        source: WATER_SOURCE,
-        'source-layer': 'boundary',
-        filter: ['==', ['id'], 4139922],
-        paint: {
-          'line-color': '#f0d99c',
-          'line-opacity': 0.95,
-          'line-width': [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            5, 1.3,
-            9, 2.4,
-            13, 3.4
-          ]
+          'line-dasharray': [3.2, 1.9]
         }
       }
     ]
