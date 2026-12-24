@@ -15,15 +15,20 @@
       "modelProfile": {
         "floors": 5,
         "approximateFloorHeightMeters": 3,
-        "roof": "flat",
-        "facade": "repeating panel bays and vertical stairwell sections"
+        "roof": "flat-roof archetype pending photo verification",
+        "facade": "panel-building archetype; exact facade bays, balcony pattern, colour and entrance details pending a geolocated facade photo"
       },
       "geometryBinding": "pending_address_to_osm_footprint_match",
       "photoBinding": "pending_geolocated_facade_photo",
       "sources": [
         "https://mkdbase.ru/mkd/41-kamchatskij/g-petropavlovsk-kamchatskij/ul-ponomareva/kraj-kamchatskij-g-petropavlovsk-kamchatskij-ul-ponomareva-d-37/",
-        "https://jkhdom.com/dom/kamchatskiy-kray/petropavlovsk-kamchatskiy/1200946"
-      ]
+        "https://jkhdom.com/dom/kamchatskiy-kray/petropavlovsk-kamchatskiy/1200946",
+        "https://roskarta.net/Петропавловск-Камчатский/улица_Пономарева"
+      ],
+      "addressIdentifiers": {
+        "fiasHouseId": "5301a159-527d-c888-6a5d-034ca5f99788",
+        "cadastralParcel": "41:01:0010128:249"
+      }
     }
   ],
   "roads": [
@@ -43,12 +48,13 @@
       "id": "pkgo-sovetskaya",
       "name": "ул. Советская",
       "surfaceRule": "paved_unless_osm_explicitly_marks_unpaved",
-      "status": "separate_reconstruction_and_public_realm_work_planned_or_in_progress_in_october_2026",
-      "notes": "Do not infer a gravel surface from temporary construction imagery. October 2026 reports describe Sovietskaya as a future stage after Leninskaya; pedestrian stair connections were being upgraded.",
+      "status": "paved_override_applied_for_current_city_model",
+      "notes": "Old construction-stage imagery is treated as temporary. The current map model forces the street to paved instead of rendering a temporary gravel/construction surface.",
       "sources": [
         "https://kamchatka.aif.ru/society/glava-petropavlovska-na-leninskoy-vypolnen-ochen-bolshoy-obem-rabot",
         "https://kamchatka.aif.ru/society/v-petropavske-obnovlyayut-lestnichnye-perehody-v-istoricheskom-centre-goroda"
-      ]
+      ],
+      "surface": "asphalt"
     }
   ],
   "landmarks": [
@@ -60,22 +66,25 @@
         53.0430556
       ],
       "heightMeters": 80,
-      "model": "slender mast with four supports and cross-platform levels",
+      "model": "main 80 m mast plus three estimated smaller communication masts and support frames",
       "lod": "simplified summit marker below zoom 12.4, extruded mast above zoom 11.5",
       "photoSources": [
         "https://www.fotopetropavlovsk.ru/2017/09/05/antenna/",
-        "https://www.gettyimages.com/"
+        "https://www.gettyimages.com/",
+        "https://ru.ruwiki.ru/wiki/Мишенная_сопка",
+        "https://moya-planeta.ru/reports/view/mishennaya_sopka_lyubuemsya_petropavlovskomkamchatskim_s_samoj_luchshej_smotrovoj_ploschadki"
       ],
       "coordinateSources": [
         "https://xn--80aaaoum1amgu.xn--p1acf/ru/petropavlovsk-kamchatsky",
         "https://visitkamchatka.com/activities/petropavlovsk-kamchatskiy/"
-      ]
+      ],
+      "photoEvidenceNotes": "Aerial and hilltop photos show a group of radio/communication masts. Only the principal mast height is treated as documented; secondary mast heights and offsets are visual estimates."
     }
   ],
   "infrastructureRules": {
     "footways": "Rendered as pedestrian surfaces, never automatically as gravel roads.",
     "unpavedRoads": "Use unpaved styling only for explicit unpaved surface tags or track roads without a paved tag.",
-    "roadWidths": "Approximate class-based widths until explicit width or lane data is imported and photo-checked.",
+    "roadWidths": "Use explicit width and lanes tags when present; otherwise estimate from road class. Leninskaya and Sovietskaya in the central area are forced to paved to suppress stale construction-era unpaved tags.",
     "ports": "Convert mapped pier, quay, breakwater and groyne centerlines to independent buffered polygon meshes.",
     "trees": "Procedurally place varied tree meshes inside mapped forest, wood, park, garden, orchard and nursery polygons."
   }
