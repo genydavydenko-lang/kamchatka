@@ -147,6 +147,109 @@ const map = new Map({
         }
       },
       {
+        id: 'shore-structures-casing',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['pier', 'breakwater', 'groyne', 'quay']]],
+        minzoom: 11,
+        layout: {
+          'line-cap': 'square',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': '#263b3b',
+          'line-opacity': 0.98,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            11, ['match', ['get', 'class'], 'pier', 1.8, 'breakwater', 2.4, 'quay', 2.2, 1.5],
+            15, ['match', ['get', 'class'], 'pier', 5.5, 'breakwater', 7.0, 'quay', 6.0, 4.0],
+            18, ['match', ['get', 'class'], 'pier', 10, 'breakwater', 12, 'quay', 11, 7]
+          ]
+        }
+      },
+      {
+        id: 'shore-structures-deck',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['pier', 'breakwater', 'groyne', 'quay']]],
+        minzoom: 11,
+        layout: {
+          'line-cap': 'square',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': [
+            'match', ['get', 'class'],
+            'pier', '#c4b99e',
+            'breakwater', '#8d9995',
+            'quay', '#b6b5a7',
+            '#9caa9f'
+          ],
+          'line-opacity': 1,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            11, ['match', ['get', 'class'], 'pier', 1.0, 'breakwater', 1.4, 'quay', 1.2, 0.9],
+            15, ['match', ['get', 'class'], 'pier', 3.2, 'breakwater', 4.2, 'quay', 3.8, 2.6],
+            18, ['match', ['get', 'class'], 'pier', 6.5, 'breakwater', 8, 'quay', 7.2, 5]
+          ]
+        }
+      },
+      {
+        id: 'pier-deck-extrusion',
+        type: 'fill-extrusion',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['==', ['get', 'class'], 'pier'],
+        minzoom: 13,
+        paint: {
+          'fill-extrusion-color': '#b9b29f',
+          'fill-extrusion-height': 1.6,
+          'fill-extrusion-base': 0.35,
+          'fill-extrusion-opacity': 1,
+          'fill-extrusion-vertical-gradient': true
+        }
+      },
+      {
+        id: 'wetland-biome',
+        type: 'fill',
+        source: WATER_SOURCE,
+        'source-layer': 'landcover',
+        filter: ['==', ['get', 'class'], 'wetland'],
+        minzoom: 9,
+        paint: {
+          'fill-color': [
+            'match', ['get', 'subclass'],
+            'swamp', '#526d55',
+            'marsh', '#71856a',
+            'bog', '#6e7860',
+            'fen', '#84906d',
+            'reedbed', '#87916a',
+            'saltmarsh', '#7b8d78',
+            '#71816c'
+          ],
+          'fill-opacity': 0.78,
+          'fill-outline-color': '#9aa17d'
+        }
+      },
+      {
+        id: 'coast-beach-edge',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'landcover',
+        filter: ['==', ['get', 'subclass'], 'beach'],
+        minzoom: 11,
+        paint: {
+          'line-color': '#e0cfaa',
+          'line-opacity': 0.9,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            11, 0.5, 15, 1.4, 18, 2.2
+          ]
+        }
+      },
+      {
         id: 'coast-beaches',
         type: 'fill',
         source: WATER_SOURCE,
@@ -191,13 +294,16 @@ const map = new Map({
         },
         paint: {
           'line-color': [
-            'match', ['get', 'class'],
-            'motorway', '#e3b978',
-            'trunk', '#dfb77b',
-            'primary', '#d9c39b',
-            'secondary', '#d2c4a8',
-            'tertiary', '#c4bca9',
-            '#c4bca9'
+            'case',
+            ['==', ['get', 'surface'], 'unpaved'], '#8c795f',
+            ['match', ['get', 'class'],
+              'motorway', '#252b2a',
+              'trunk', '#303735',
+              'primary', '#3a403d',
+              'secondary', '#555a54',
+              'tertiary', '#696d63',
+              '#77786c'
+            ]
           ],
           'line-opacity': 0.98,
           'line-width': [
@@ -222,11 +328,14 @@ const map = new Map({
         },
         paint: {
           'line-color': [
-            'match', ['get', 'class'],
-            'track', '#b6a98e',
-            'path', '#9d9a83',
-            'service', '#c4bca9',
-            '#c4bca9'
+            'case',
+            ['==', ['get', 'surface'], 'unpaved'], '#a58a67',
+            ['match', ['get', 'class'],
+              'track', '#9a876a',
+              'path', '#9d9a83',
+              'service', '#686d66',
+              '#5e655f'
+            ]
           ],
           'line-opacity': 0.92,
           'line-width': [
