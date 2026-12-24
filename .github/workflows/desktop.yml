@@ -10,6 +10,8 @@ on:
       - 'vite.config.js'
       - 'package.json'
       - '.github/workflows/desktop.yml'
+      - '.gitignore'
+      - 'README.md'
   pull_request:
     branches: [main]
     paths:
