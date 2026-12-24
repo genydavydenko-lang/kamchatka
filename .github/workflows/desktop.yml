@@ -44,13 +44,13 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Install map dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build map interface
         run: npm run build
 
       - name: Publish Windows desktop executable
-        run: dotnet publish desktop/Kamchatka.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true --output desktop/publish
+        run: dotnet publish desktop/Kamchatka.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:IncludeNativeLibrariesForSelfExtract=true --output desktop/publish
 
       - name: Assemble portable application
         shell: pwsh
@@ -62,6 +62,8 @@ jobs:
 
           $node = (Get-Command node.exe).Source
           Copy-Item $node (Join-Path $runtime 'node.exe')
+
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile (Join-Path $publish 'MicrosoftEdgeWebView2Setup.exe')
 
           Copy-Item 'node_modules' (Join-Path $project 'node_modules') -Recurse
           Copy-Item 'dist' (Join-Path $project 'dist') -Recurse
