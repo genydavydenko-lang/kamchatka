@@ -689,7 +689,29 @@ function createMiddleware() {
           ? OPENFREEMAP_TILEJSON_URL
           : `${OPENFREEMAP_TILE_URL}/${vectorTileMatch[1]}/${vectorTileMatch[2]}/${vectorTileMatch[3]}.pbf${requestUrl.search}`;
         const maxAge = isTileJson ? 60 * 60 * 1000 : VECTOR_CACHE_MAX_AGE_MS;
-        const buffer = await getCachedVectorResource(relativePath, remoteUrl, maxAge);
+        let buffer = await getCachedVectorResource(relativePath, remoteUrl, maxAge);
+
+        if (isTileJson) {
+          const metadata = JSON.parse(buffer.toString('utf8'));
+          const localOrigin = `http://${request.headers.host || '127.0.0.1'}`;
+          if (Array.isArray(metadata.tiles)) {
+            metadata.tiles = metadata.tiles.map((tileUrl) => {
+              try {
+                const parsed = new URL(tileUrl, OPENFREEMAP_TILEJSON_URL);
+                if (
+                  parsed.hostname === 'tiles.openfreemap.org' &&
+                  parsed.pathname.startsWith('/planet/')
+                ) {
+                  const tilePath = parsed.pathname.slice('/planet/'.length);
+                  return `${localOrigin}/api/vector/${tilePath}${parsed.search}`;
+                }
+              } catch {
+              }
+              return tileUrl;
+            });
+          }
+          buffer = Buffer.from(JSON.stringify(metadata));
+        }
 
         response.statusCode = 200;
         response.setHeader(
