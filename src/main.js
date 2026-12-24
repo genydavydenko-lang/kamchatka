@@ -42,6 +42,27 @@ const ui = {
   north: document.querySelector('#north-button')
 };
 
+const VIEW_STORAGE_KEY = 'kamchatka-desktop-view-v1';
+
+function loadSavedView() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(VIEW_STORAGE_KEY) || 'null');
+    if (
+      saved &&
+      Array.isArray(saved.center) &&
+      saved.center.length === 2 &&
+      saved.center.every(Number.isFinite) &&
+      Number.isFinite(saved.zoom)
+    ) {
+      return saved;
+    }
+  } catch {
+  }
+  return null;
+}
+
+const savedView = loadSavedView();
+
 const map = new Map({
   container: 'map',
   style: {
@@ -59,7 +80,7 @@ const map = new Map({
       },
       [WATER_SOURCE]: {
         type: 'vector',
-        url: 'https://tiles.openfreemap.org/planet',
+        url: `${location.origin}/api/vector/metadata.json`,
         attribution:
           'Water geometry: © OpenMapTiles, © OpenStreetMap contributors.'
       }
@@ -532,18 +553,51 @@ const map = new Map({
       },
     ]
   },
-  center: [159.2, 54.8],
-  zoom: 5.9,
-  pitch: 55,
-  bearing: -12,
+  center: savedView?.center || [159.2, 54.8],
+  zoom: savedView?.zoom ?? 5.9,
+  pitch: savedView?.pitch ?? 55,
+  bearing: savedView?.bearing ?? -12,
   minZoom: 5.35,
   maxZoom: 18,
   maxPitch: 80,
   maxBounds: MAP_LIMITS,
   renderWorldCopies: false,
   antialias: false,
+  transformRequest: (url) => {
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.hostname === 'tiles.openfreemap.org' &&
+        parsed.pathname.startsWith('/planet/')
+      ) {
+        const tilePath = parsed.pathname.slice('/planet/'.length);
+        return {
+          url: `${location.origin}/api/vector/${tilePath}${parsed.search}`
+        };
+      }
+    } catch {
+    }
+    return { url };
+  },
   attributionControl: false,
   fadeDuration: 80
+});
+
+let viewSaveTimer = null;
+map.on('moveend', () => {
+  if (viewSaveTimer) clearTimeout(viewSaveTimer);
+  viewSaveTimer = setTimeout(() => {
+    const center = map.getCenter();
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({
+        center: [center.lng, center.lat],
+        zoom: map.getZoom(),
+        pitch: map.getPitch(),
+        bearing: map.getBearing()
+      }));
+    } catch {
+    }
+  }, 180);
 });
 
 map.addControl(

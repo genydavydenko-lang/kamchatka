@@ -4,6 +4,21 @@
 
 Поверх DTM добавлены дороги из OpenMapTiles / OpenStreetMap с различением paved/unpaved, водотоки, выделение пляжей и водно-болотных угодий, портовые зоны, а также отдельная стилизация объектов класса pier. Полигоны пирсов могут отображаться объёмными экструзиями; линейные объекты пока имеют стилизованную ширину и не являются полноценными индивидуальными 3D-мешами. Объёмные контуры зданий отображаются там, где они есть в исходных данных. Подробные подписи намеренно отключены.
 
+## Windows Desktop
+
+A native Windows x64 desktop shell is available in the `desktop/` project. It opens the
+3D map in its own application window, starts the local map server automatically, and
+stores the DEM cache under `%LOCALAPPDATA%\\Kamchatka` so cached terrain survives updates.
+
+The Windows package is produced by the **Build Kamchatka Desktop** GitHub Actions workflow.
+Download the `Kamchatka-Desktop-win-x64` artifact from the latest successful workflow run,
+extract it, and launch `Kamchatka.Desktop.exe` or `START-KAMCHATKA.bat`.
+
+Microsoft Edge WebView2 Runtime is required. The desktop app uses WebView2 for GPU-accelerated
+map rendering; it does not open a separate browser window. The first visit to an uncached
+area still needs internet access to obtain source terrain and vector tiles. Previously
+cached DEM tiles are reused locally.
+
 ## Запуск в Windows
 
 Рекомендуемый способ:
