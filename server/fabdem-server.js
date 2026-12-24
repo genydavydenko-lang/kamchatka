@@ -26,7 +26,7 @@ const REGION = Object.freeze({
   west: 154.2,
   south: 50.2,
   east: 164.5,
-  north: 59.0
+  north: 62.0
 });
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
