@@ -148,6 +148,35 @@ const map = new Map({
         }
       },
       {
+        id: 'shore-infrastructure-lod',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['pier', 'breakwater', 'groyne', 'quay']]],
+        minzoom: 7,
+        maxzoom: 11,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': [
+            'match', ['get', 'class'],
+            'pier', '#b9b19e',
+            'breakwater', '#87938f',
+            'quay', '#a8a99f',
+            '#929b91'
+          ],
+          'line-opacity': 0.95,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            7, 0.65,
+            9, 1.25,
+            10.99, 2.4
+          ]
+        }
+      },
+      {
         id: 'shore-structures-casing',
         type: 'line',
         source: WATER_SOURCE,
