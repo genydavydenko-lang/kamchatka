@@ -530,13 +530,15 @@ async function generateDemTile(z, x, y) {
   }
 
   let waterMask;
+  let waterMaskComplete = true;
   try {
     waterMask = await getWaterMask(z, x, y);
   } catch (error) {
-    // Water-mask availability must not block the underlying terrain tile.
-    // The vector water layer remains visible; the next request can retry the mask.
+    // Keep terrain responsive, but never persist an unmasked fallback tile.
+    // The next request retries the mask and can replace this temporary response.
     console.warn(`[Kamchatka water mask] ${z}/${x}/${y}: ${error?.message || error}`);
     waterMask = new Uint8Array(TILE_SIZE * TILE_SIZE);
+    waterMaskComplete = false;
   }
 
   const png = new PNG({ width: TILE_SIZE, height: TILE_SIZE });
@@ -556,7 +558,10 @@ async function generateDemTile(z, x, y) {
     png.data[pixel + 3] = 255;
   }
 
-  return PNG.sync.write(png);
+  return {
+    buffer: PNG.sync.write(png),
+    cacheable: waterMaskComplete
+  };
 }
 
 async function getCachedDemTile(z, x, y) {
@@ -573,10 +578,12 @@ async function getCachedDemTile(z, x, y) {
   if (tileJobs.has(key)) return tileJobs.get(key);
 
   const job = generateDemTile(z, x, y)
-    .then(async (pngBuffer) => {
-      await mkdir(path.dirname(filePath), { recursive: true });
-      await writeFile(filePath, pngBuffer);
-      return pngBuffer;
+    .then(async ({ buffer, cacheable }) => {
+      if (cacheable) {
+        await mkdir(path.dirname(filePath), { recursive: true });
+        await writeFile(filePath, buffer);
+      }
+      return buffer;
     })
     .finally(() => {
       tileJobs.delete(key);
