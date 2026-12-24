@@ -65,7 +65,7 @@ if (-not $hasNet8) {
     $dotnetRoot = Join-Path $toolsRoot 'dotnet'
     $installer = Join-Path $toolsRoot 'dotnet-install.ps1'
     Invoke-WebRequest -UseBasicParsing -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $installer
-    & $installer -Channel 8.0 -InstallDir $dotnetRoot -Architecture x64 -NoPath
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Channel 8.0 -InstallDir $dotnetRoot -Architecture x64 -NoPath
     if ($LASTEXITCODE -ne 0) {
         throw "The .NET SDK installer failed with exit code $LASTEXITCODE."
     }
