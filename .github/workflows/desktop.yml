@@ -29,10 +29,10 @@ permissions:
 
 jobs:
   build-windows:
-    # Build on Linux to avoid the Windows runner allocation failures
-    # currently affecting this repository. .NET supports cross-targeting
-    # Windows desktop projects when EnableWindowsTargeting is enabled.
-    runs-on: ubuntu-latest
+    # WPF/WebView2 must be built on a Windows host. Do not cross-build
+    # the desktop shell from Linux.
+    runs-on: windows-2022
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,6 +41,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
@@ -54,47 +55,47 @@ jobs:
         run: npm run build
 
       - name: Download Windows Node.js runtime
-        shell: bash
+        shell: pwsh
         run: |
-          NODE_VERSION="v22.16.0"
-          curl --fail --location --silent --show-error \
-            "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-win-x64.zip" \
-            --output node-win-x64.zip
-          mkdir -p node-win-x64
-          unzip -q node-win-x64.zip -d node-win-x64
-          test -f "node-win-x64/node-${NODE_VERSION}-win-x64/node.exe"
+          $ErrorActionPreference = 'Stop'
+          $nodeVersion = 'v22.16.0'
+          $archive = Join-Path $env:RUNNER_TEMP 'node-win-x64.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'node-win-x64'
+          $url = "https://nodejs.org/dist/$nodeVersion/node-$nodeVersion-win-x64.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+          $nodeExe = Join-Path $destination "node-$nodeVersion-win-x64\node.exe"
+          if (!(Test-Path $nodeExe)) { throw "Bundled node.exe was not found at $nodeExe" }
+          "NODE_EXE=$nodeExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Publish Windows x64 desktop application
-        run: dotnet publish desktop/Kamchatka.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:EnableWindowsTargeting=true -p:IncludeNativeLibrariesForSelfExtract=true --output desktop/publish
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish desktop/Kamchatka.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:IncludeNativeLibrariesForSelfExtract=true --output desktop/publish
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
+          if (!(Test-Path 'desktop/publish/Kamchatka.Desktop.exe')) { throw 'Kamchatka.Desktop.exe was not produced.' }
 
       - name: Assemble portable application
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          PUBLISH="desktop/publish"
-          RUNTIME="$PUBLISH/runtime"
-          PROJECT="$RUNTIME/project"
-          NODE_VERSION="v22.16.0"
-
-          mkdir -p "$PROJECT"
-          cp "node-win-x64/node-${NODE_VERSION}-win-x64/node.exe" "$RUNTIME/node.exe"
-          cp -a node_modules "$PROJECT/node_modules"
-          cp -a dist "$PROJECT/dist"
-          cp -a server "$PROJECT/server"
-          cp vite.config.js "$PROJECT/vite.config.js"
-          cp package.json "$PROJECT/package.json"
-
-          curl --fail --location --silent --show-error \
-            "https://go.microsoft.com/fwlink/p/?LinkId=2124703" \
-            --output "$PUBLISH/MicrosoftEdgeWebView2Setup.exe"
-
-          cat > "$PUBLISH/START-KAMCHATKA.bat" <<'BAT'
-          @echo off
-          start "" "%~dp0Kamchatka.Desktop.exe"
-          BAT
-
-          cd "$PUBLISH"
-          zip -qr "../../Kamchatka-Desktop-win-x64.zip" .
+          $ErrorActionPreference = 'Stop'
+          $publish = (Resolve-Path 'desktop/publish').Path
+          $runtime = Join-Path $publish 'runtime'
+          $project = Join-Path $runtime 'project'
+          New-Item -ItemType Directory -Force -Path $project | Out-Null
+          Copy-Item $env:NODE_EXE (Join-Path $runtime 'node.exe') -Force
+          Copy-Item 'node_modules' (Join-Path $project 'node_modules') -Recurse -Force
+          Copy-Item 'dist' (Join-Path $project 'dist') -Recurse -Force
+          Copy-Item 'server' (Join-Path $project 'server') -Recurse -Force
+          Copy-Item 'vite.config.js' (Join-Path $project 'vite.config.js') -Force
+          Copy-Item 'package.json' (Join-Path $project 'package.json') -Force
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile (Join-Path $publish 'MicrosoftEdgeWebView2Setup.exe')
+          @('@echo off', 'start "" "%~dp0Kamchatka.Desktop.exe"') | Set-Content -Path (Join-Path $publish 'START-KAMCHATKA.bat') -Encoding ASCII
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'Kamchatka-Desktop-win-x64.zip'
+          if (Test-Path $archive) { Remove-Item $archive -Force }
+          Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $archive -CompressionLevel Optimal
+          if (!(Test-Path $archive)) { throw 'Portable ZIP was not created.' }
 
       - name: Upload Windows x64 package
         uses: actions/upload-artifact@v4
