@@ -6,18 +6,32 @@
 
 ## Windows Desktop
 
-A native Windows x64 desktop shell is available in the `desktop/` project. It opens the
-3D map in its own application window, starts the local map server automatically, and
-stores the DEM cache under `%LOCALAPPDATA%\\Kamchatka` so cached terrain survives updates.
+The `desktop/` directory contains the Windows x64 desktop application. It opens the 3D
+map in its own WPF window using WebView2, starts the local map server automatically, and
+does not open a separate browser window.
 
-The Windows package is produced by the **Build Kamchatka Desktop** GitHub Actions workflow.
-Download the `Kamchatka-Desktop-win-x64` artifact from the latest successful workflow run,
-extract it, and launch `Kamchatka.Desktop.exe` or `START-KAMCHATKA.bat`.
+The desktop build stores persistent data under `%LOCALAPPDATA%\\Kamchatka`:
+- `data/cache/fabdem-dem` stores generated FABDEM terrain tiles.
+- `data/cache/openfreemap` stores downloaded vector tiles and TileJSON metadata.
+- `WebView2` stores the embedded renderer profile and its HTTP cache.
+- `logs` stores local server diagnostics.
 
-Microsoft Edge WebView2 Runtime is required. The desktop app uses WebView2 for GPU-accelerated
-map rendering; it does not open a separate browser window. The first visit to an uncached
-area still needs internet access to obtain source terrain and vector tiles. Previously
-cached DEM tiles are reused locally.
+The app uses a stable local origin so browser HTTP cache entries survive restarts.
+Previously visited terrain and vector tiles are reused from disk. Uncached regions still
+require an internet connection the first time they are opened. Cached vector tiles are
+revalidated after 30 days; TileJSON metadata is refreshed hourly. If the network is down,
+an expired vector tile can still be served from the local cache.
+
+The **Build Kamchatka Desktop** workflow packages a portable Windows x64 ZIP containing
+the application, Node.js runtime, production map bundle, server dependencies, and the
+WebView2 Runtime bootstrapper. Extract the archive and run `Kamchatka.Desktop.exe` or
+`START-KAMCHATKA.bat`.
+
+If a hosted build artifact is unavailable, download the source ZIP and double-click
+`BUILD-DESKTOP.bat`. The one-click builder installs portable Node.js and .NET SDK 8
+under the current Windows user profile, builds the map and desktop application, creates
+`Kamchatka-Desktop-win-x64.zip`, and starts the app. It requires an internet connection
+for the initial toolchain and dependency downloads.
 
 ## Запуск в Windows
 
