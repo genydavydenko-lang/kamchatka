@@ -9,6 +9,7 @@ import maplibreWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 import { registerFabdemProtocol } from './terrain.js';
+import { installUrbanMeshes } from './urban-meshes.js';
 
 setWorkerUrl(maplibreWorker);
 registerFabdemProtocol();
@@ -266,7 +267,7 @@ const map = new Map({
         type: 'line',
         source: WATER_SOURCE,
         'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track', 'path', 'ferry']]],
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track', 'ferry']]],
         minzoom: 5,
         layout: {
           'line-cap': 'round',
@@ -320,7 +321,7 @@ const map = new Map({
         type: 'line',
         source: WATER_SOURCE,
         'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'track', 'path']]],
+        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'track']]],
         minzoom: 9,
         layout: {
           'line-cap': 'round',
@@ -343,6 +344,39 @@ const map = new Map({
             9, ['match', ['get', 'class'], 'minor', 0.85, 'service', 0.55, 'track', 0.45, 0.35],
             13, ['match', ['get', 'class'], 'minor', 2.1, 'service', 1.45, 'track', 1.2, 0.85],
             18, ['match', ['get', 'class'], 'minor', 4.4, 'service', 3.0, 'track', 2.6, 1.8]
+          ]
+        }
+      },
+      {
+        id: 'pedestrian-access',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: [
+          'all',
+          ['==', ['get', 'class'], 'path'],
+          ['in', ['get', 'subclass'], ['literal', ['footway', 'path', 'pedestrian', 'cycleway', 'steps', 'bridleway', 'corridor', 'platform']]]
+        ],
+        minzoom: 8,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': [
+            'match', ['get', 'subclass'],
+            'pedestrian', '#b6ad98',
+            'platform', '#a8a393',
+            'steps', '#c4b79d',
+            '#98968a'
+          ],
+          'line-opacity': 0.96,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            8, 0.45,
+            11, 0.9,
+            14, 1.8,
+            18, 3.4
           ]
         }
       },
@@ -394,11 +428,32 @@ const map = new Map({
         }
       },
       {
+        id: 'building-mass-lod',
+        type: 'fill-extrusion',
+        source: WATER_SOURCE,
+        'source-layer': 'building',
+        minzoom: 12.5,
+        maxzoom: 14,
+        filter: ['!=', ['get', 'hide_3d'], true],
+        paint: {
+          'fill-extrusion-color': '#a49d8d',
+          'fill-extrusion-height': [
+            'case',
+            ['has', 'render_height'], ['to-number', ['get', 'render_height']],
+            5.2
+          ],
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': 0.72,
+          'fill-extrusion-vertical-gradient': true
+        }
+      },
+      {
         id: 'building-footprints',
         type: 'fill-extrusion',
         source: WATER_SOURCE,
         'source-layer': 'building',
         minzoom: 14,
+        filter: ['!=', ['get', 'hide_3d'], true],
         paint: {
           'fill-extrusion-color': [
             'case',
@@ -407,8 +462,13 @@ const map = new Map({
           ],
           'fill-extrusion-height': [
             'case',
-            ['has', 'render_height'], ['to-number', ['get', 'render_height']],
-            5
+            [
+              'all',
+              ['has', 'render_height'],
+              ['!=', ['to-number', ['get', 'render_height']], 5]
+            ],
+            ['to-number', ['get', 'render_height']],
+            3.0
           ],
           'fill-extrusion-base': [
             'case',
@@ -491,6 +551,7 @@ map.once('load', () => {
     exaggeration: Number(ui.exaggeration.value)
   });
 
+  installUrbanMeshes(map, WATER_SOURCE);
   fitKamchatka(0);
   setStatus('ЗАГРУЗКА МОДЕЛИ ГОЛОЙ ЗЕМЛИ', 'loading');
   ui.loadingText.textContent = 'ЗАГРУЗКА FABDEM И ВОДНОЙ МАСКИ…';
