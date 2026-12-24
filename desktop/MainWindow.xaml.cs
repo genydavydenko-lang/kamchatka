@@ -89,6 +89,8 @@ public partial class MainWindow : Window
             SetLoadingText("ЗАПУСК ЛОКАЛЬНОГО ДВИЖКА…");
             await WaitForServerAsync(_serverProcess, _port, TimeSpan.FromSeconds(75));
 
+            await EnsureWebView2RuntimeAsync();
+
             SetLoadingText("ИНИЦИАЛИЗАЦИЯ 3D-ОКНА…");
             var environment = await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
@@ -114,6 +116,39 @@ public partial class MainWindow : Window
                 MessageBoxImage.Error);
             Close();
         }
+    }
+
+    private async Task EnsureWebView2RuntimeAsync()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(
+                CoreWebView2Environment.GetAvailableBrowserVersionString()))
+                return;
+        }
+        catch
+        {
+        }
+
+        var installer = Path.Combine(AppContext.BaseDirectory, "MicrosoftEdgeWebView2Setup.exe");
+        if (!File.Exists(installer))
+            throw new FileNotFoundException("The WebView2 Runtime installer is missing.", installer);
+
+        SetLoadingText("УСТАНОВКА КОМПОНЕНТА ОТОБРАЖЕНИЯ…");
+        var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = installer,
+            Arguments = "/silent /install",
+            UseShellExecute = true
+        });
+
+        if (process is null)
+            throw new InvalidOperationException("The WebView2 Runtime installer could not be started.");
+
+        await process.WaitForExitAsync();
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException(
+                $"The WebView2 Runtime installer exited with code {process.ExitCode}.");
     }
 
     private async Task WaitForServerAsync(Process process, int port, TimeSpan timeout)
