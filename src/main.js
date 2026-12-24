@@ -451,8 +451,13 @@ const map = new Map({
           'fill-extrusion-color': '#a49d8d',
           'fill-extrusion-height': [
             'case',
-            ['has', 'render_height'], ['to-number', ['get', 'render_height']],
-            5.2
+            [
+              'all',
+              ['has', 'render_height'],
+              ['!=', ['to-number', ['get', 'render_height']], 5]
+            ],
+            ['to-number', ['get', 'render_height']],
+            3.0
           ],
           'fill-extrusion-base': 0,
           'fill-extrusion-opacity': 0.72,
