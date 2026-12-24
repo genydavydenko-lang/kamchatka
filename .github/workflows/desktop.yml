@@ -27,6 +27,11 @@ on:
 permissions:
   contents: read
 
+# Cancel an older build when a newer commit arrives for the same branch.
+concurrency:
+  group: kamchatka-desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
     # WPF/WebView2 must be built on a Windows host. Do not cross-build
@@ -103,4 +108,4 @@ jobs:
           name: Kamchatka-Desktop-win-x64
           path: Kamchatka-Desktop-win-x64.zip
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
