@@ -121,6 +121,7 @@ const map = new Map({
             'pond', '#367d90',
             'river', '#367d90',
             'reservoir', '#286a82',
+            'dock', '#244f64',
             '#1a536d'
           ],
           'fill-opacity': 1,
