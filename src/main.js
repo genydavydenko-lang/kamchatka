@@ -108,6 +108,25 @@ const map = new Map({
         }
       },
       {
+        id: 'water-surfaces',
+        type: 'fill',
+        source: WATER_SOURCE,
+        'source-layer': 'water',
+        paint: {
+          'fill-color': [
+            'match',
+            ['get', 'class'],
+            'ocean', '#103f5a',
+            'lake', '#286a82',
+            'pond', '#367d90',
+            'river', '#367d90',
+            'reservoir', '#286a82',
+            '#1a536d'
+          ],
+          'fill-opacity': 1,
+          'fill-antialias': true
+        }
+      },      {
         id: 'coast-beaches',
         type: 'fill',
         source: WATER_SOURCE,
@@ -271,26 +290,7 @@ const map = new Map({
           'fill-extrusion-vertical-gradient': true
         }
       },
-      {
-        id: 'water-surfaces',
-        type: 'fill',
-        source: WATER_SOURCE,
-        'source-layer': 'water',
-        paint: {
-          'fill-color': [
-            'match',
-            ['get', 'class'],
-            'ocean', '#103f5a',
-            'lake', '#286a82',
-            'pond', '#367d90',
-            'river', '#367d90',
-            'reservoir', '#286a82',
-            '#1a536d'
-          ],
-          'fill-opacity': 1,
-          'fill-antialias': true
-        }
-      },
+
       {
         id: 'water-edges',
         type: 'line',
