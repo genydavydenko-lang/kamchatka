@@ -392,7 +392,7 @@ function collectTrees(features, zoom) {
     const subclass = properties.subclass || '';
     const landClass = properties.class || '';
 
-    if (!TREE_LANDCOVER.has(subclass) && landClass !== 'wood') continue;
+    if (!TREE_LANDCOVER.has(subclass) && !TREE_LANDCOVER.has(landClass) && landClass !== 'wood') continue;
 
     const key = geometryKey(feature, `tree:${subclass}`);
     if (seen.has(key)) continue;
@@ -838,7 +838,10 @@ export function installUrbanMeshes(map, sourceId) {
     }
 
     const landcover = zoom >= 8.5
-      ? map.querySourceFeatures(sourceId, { sourceLayer: 'landcover' })
+      ? [
+          ...map.querySourceFeatures(sourceId, { sourceLayer: 'landcover' }),
+          ...map.querySourceFeatures(sourceId, { sourceLayer: 'landuse' })
+        ]
       : [];
     const { treeMeshes, treePoints } = collectTrees(landcover, zoom);
     const nextTreeSignature = treePoints.map((feature) =>
