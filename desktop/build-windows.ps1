@@ -1,75 +1,93 @@
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $projectRoot
-
-function Refresh-ToolPath {
-    $paths = @(
-        "$env:ProgramFiles\nodejs",
-        "$env:ProgramFiles\dotnet",
-        "$env:LOCALAPPDATA\Programs\nodejs"
-    )
-    foreach ($path in $paths) {
-        if ((Test-Path $path) -and ($env:Path -notlike "*$path*")) {
-            $env:Path = "$path;$env:Path"
-        }
-    }
-}
-
-function Install-WingetPackage([string]$Id) {
-    $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
-    if (-not $winget) {
-        throw "Windows Package Manager (winget) is required to install missing build tools. Install Node.js 22 LTS and .NET SDK 8, then run this file again."
-    }
-
-    & $winget.Source install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --force
-    if ($LASTEXITCODE -ne 0) {
-        throw "winget failed to install $Id (exit code $LASTEXITCODE)."
-    }
-    Refresh-ToolPath
-}
+$toolsRoot = Join-Path $env:LOCALAPPDATA 'KamchatkaBuildTools'
+New-Item -ItemType Directory -Force -Path $toolsRoot | Out-Null
 
 Write-Host "[1/6] Checking Node.js..."
-$node = Get-Command node.exe -ErrorAction SilentlyContinue
+$nodeCommand = Get-Command node.exe -ErrorAction SilentlyContinue
+$nodePath = $null
 $nodeVersion = $null
-if ($node) {
-    $nodeVersion = [version]((& node.exe --version).TrimStart('v'))
+if ($nodeCommand) {
+    $nodePath = $nodeCommand.Source
+    $nodeVersion = [version]((& $nodePath --version).TrimStart('v'))
 }
+
 if (-not $nodeVersion -or $nodeVersion -lt [version]'22.12.0') {
-    Write-Host "Installing or updating Node.js LTS..."
-    Install-WingetPackage 'OpenJS.NodeJS.LTS'
-    $node = Get-Command node.exe -ErrorAction Stop
-    $nodeVersion = [version]((& node.exe --version).TrimStart('v'))
+    Write-Host "Downloading a portable Node.js LTS runtime..."
+    $nodeIndex = Invoke-RestMethod -Uri 'https://nodejs.org/dist/index.json'
+    $nodeRelease = $nodeIndex |
+        Where-Object { $_.version -match '^v24\.' -and $_.lts -and $_.files -contains 'win-x64-zip' } |
+        Sort-Object { [version]$_.version.TrimStart('v') } -Descending |
+        Select-Object -First 1
+
+    if (-not $nodeRelease) {
+        throw "A compatible Node.js LTS release could not be found."
+    }
+
+    $nodeArchiveName = "node-$($nodeRelease.version)-win-x64.zip"
+    $nodeArchive = Join-Path $toolsRoot $nodeArchiveName
+    $nodeFolder = Join-Path $toolsRoot "node-$($nodeRelease.version)-win-x64"
+
+    Invoke-WebRequest -UseBasicParsing -Uri "https://nodejs.org/dist/$($nodeRelease.version)/$nodeArchiveName" -OutFile $nodeArchive
+
+    if (Test-Path $nodeFolder) {
+        Remove-Item $nodeFolder -Recurse -Force
+    }
+    Expand-Archive -Path $nodeArchive -DestinationPath $toolsRoot -Force
+    $nodePath = Join-Path $nodeFolder 'node.exe'
+    $env:Path = "$nodeFolder;$env:Path"
+    $nodeVersion = [version]((& $nodePath --version).TrimStart('v'))
 }
+
 if ($nodeVersion -lt [version]'22.12.0') {
     throw "Node.js 22.12 or newer is required. Detected $nodeVersion."
 }
+$npmCommand = Join-Path (Split-Path $nodePath -Parent) 'npm.cmd'
+if (-not (Test-Path $npmCommand)) {
+    throw "npm.cmd was not found beside the selected Node.js runtime."
+}
 
-Write-Host "[2/6] Checking .NET SDK..."
-$dotnet = Get-Command dotnet.exe -ErrorAction SilentlyContinue
+Write-Host "[2/6] Checking .NET SDK 8..."
+$dotnetCommand = Get-Command dotnet.exe -ErrorAction SilentlyContinue
+$dotnetPath = $null
 $hasNet8 = $false
-if ($dotnet) {
-    $sdkList = & dotnet.exe --list-sdks
+if ($dotnetCommand) {
+    $dotnetPath = $dotnetCommand.Source
+    $sdkList = & $dotnetPath --list-sdks
     $hasNet8 = [bool]($sdkList | Where-Object { $_ -match '^8\.' })
 }
+
 if (-not $hasNet8) {
-    Write-Host "Installing .NET SDK 8..."
-    Install-WingetPackage 'Microsoft.DotNet.SDK.8'
-    $dotnet = Get-Command dotnet.exe -ErrorAction Stop
-    $sdkList = & dotnet.exe --list-sdks
+    Write-Host "Installing a private .NET SDK 8 into the user profile..."
+    $dotnetRoot = Join-Path $toolsRoot 'dotnet'
+    $installer = Join-Path $toolsRoot 'dotnet-install.ps1'
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $installer
+    & $installer -Channel 8.0 -InstallDir $dotnetRoot -Architecture x64 -NoPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "The .NET SDK installer failed with exit code $LASTEXITCODE."
+    }
+
+    $dotnetPath = Join-Path $dotnetRoot 'dotnet.exe'
+    if (-not (Test-Path $dotnetPath)) {
+        throw "The private .NET SDK installation did not produce dotnet.exe."
+    }
+    $sdkList = & $dotnetPath --list-sdks
     if (-not ($sdkList | Where-Object { $_ -match '^8\.' })) {
         throw ".NET SDK 8 was not detected after installation."
     }
 }
 
 Write-Host "[3/6] Installing project dependencies..."
-& npm.cmd ci --no-audit --no-fund
+& $npmCommand ci --no-audit --no-fund
 if ($LASTEXITCODE -ne 0) {
     throw "npm ci failed with exit code $LASTEXITCODE."
 }
 
 Write-Host "[4/6] Building the map..."
-& npm.cmd run build
+& $npmCommand run build
 if ($LASTEXITCODE -ne 0) {
     throw "The map build failed with exit code $LASTEXITCODE."
 }
@@ -90,7 +108,7 @@ $publishArgs = @(
     '-p:IncludeNativeLibrariesForSelfExtract=true',
     '--output', $publish
 )
-& dotnet.exe @publishArgs
+& $dotnetPath @publishArgs
 if ($LASTEXITCODE -ne 0) {
     throw "The Windows desktop publish failed with exit code $LASTEXITCODE."
 }
@@ -98,7 +116,7 @@ if ($LASTEXITCODE -ne 0) {
 $runtime = Join-Path $publish 'runtime'
 $runtimeProject = Join-Path $runtime 'project'
 New-Item -ItemType Directory -Force -Path $runtimeProject | Out-Null
-Copy-Item $node.Source (Join-Path $runtime 'node.exe')
+Copy-Item $nodePath (Join-Path $runtime 'node.exe')
 Copy-Item (Join-Path $projectRoot 'node_modules') (Join-Path $runtimeProject 'node_modules') -Recurse
 Copy-Item (Join-Path $projectRoot 'dist') (Join-Path $runtimeProject 'dist') -Recurse
 Copy-Item (Join-Path $projectRoot 'server') (Join-Path $runtimeProject 'server') -Recurse
@@ -113,7 +131,7 @@ $launcherContent = @'
 @echo off
 start "" "%~dp0Kamchatka.Desktop.exe"
 '@
-Set-Content -Encoding Ascii $launcherContent -Path $launcher
+Set-Content -Encoding Ascii -Path $launcher -Value $launcherContent
 
 Write-Host "[6/6] Creating the portable ZIP..."
 $zipPath = Join-Path $projectRoot 'Kamchatka-Desktop-win-x64.zip'
@@ -124,7 +142,7 @@ Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $zipPath -Compr
 
 Write-Host ""
 Write-Host "BUILD COMPLETED"
-Write-Host "Application: $publish\Kamchatka.Desktop.exe"
+Write-Host "Application: $(Join-Path $publish 'Kamchatka.Desktop.exe')"
 Write-Host "Portable ZIP: $zipPath"
 Write-Host "Starting the desktop application..."
 Start-Process (Join-Path $publish 'Kamchatka.Desktop.exe')
