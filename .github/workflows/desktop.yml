@@ -44,7 +44,7 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Install map dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Build map interface
         run: npm run build
