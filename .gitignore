@@ -4,3 +4,6 @@ dist/
 data/cache/
 .DS_Store
 *.log
+bin/
+obj/
+desktop/publish/
