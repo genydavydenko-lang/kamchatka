@@ -22,7 +22,7 @@ function Install-WingetPackage([string]$Id) {
         throw "Windows Package Manager (winget) is required to install missing build tools. Install Node.js 22 LTS and .NET SDK 8, then run this file again."
     }
 
-    & $winget.Source install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+    & $winget.Source install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --force
     if ($LASTEXITCODE -ne 0) {
         throw "winget failed to install $Id (exit code $LASTEXITCODE)."
     }
