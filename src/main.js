@@ -145,7 +145,7 @@ const map = new Map({
             13, 1.35
           ]
         }
-      }
+      },
       {
         id: 'coast-beaches',
         type: 'fill',
