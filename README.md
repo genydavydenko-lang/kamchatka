@@ -27,11 +27,13 @@ the application, Node.js runtime, production map bundle, server dependencies, an
 WebView2 Runtime bootstrapper. Extract the archive and run `Kamchatka.Desktop.exe` or
 `START-KAMCHATKA.bat`.
 
-If a hosted build artifact is unavailable, download the source ZIP and double-click
-`BUILD-DESKTOP.bat`. The one-click builder installs portable Node.js and .NET SDK 8
-under the current Windows user profile, builds the map and desktop application, creates
-`Kamchatka-Desktop-win-x64.zip`, and starts the app. It requires an internet connection
-for the initial toolchain and dependency downloads.
+The desktop package is built by GitHub Actions on a clean hosted runner. The local
+PowerShell bootstrapper was removed rather than asking users to bypass antivirus warnings.
+If no artifact is available yet, open the
+[Windows build workflow](https://github.com/genydavydenko-lang/kamchatka/actions/workflows/desktop.yml)
+and download the `Kamchatka-Desktop-win-x64` artifact after a successful run.
+`BUILD-DESKTOP.bat` only displays this build route; it does not download installers or
+execute PowerShell setup scripts.
 
 ## Запуск в Windows
 
