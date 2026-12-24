@@ -77,7 +77,7 @@ jobs:
           NODE_VERSION="v22.16.0"
 
           mkdir -p "$PROJECT"
-          cp "node-win-x64/node/node-${NODE_VERSION}-win-x64/node.exe" "$RUNTIME/node.exe"
+          cp "node-win-x64/node-${NODE_VERSION}-win-x64/node.exe" "$RUNTIME/node.exe"
           cp -a node_modules "$PROJECT/node_modules"
           cp -a dist "$PROJECT/dist"
           cp -a server "$PROJECT/server"
