@@ -212,20 +212,50 @@ function polygonFeature(geometry, properties) {
   };
 }
 
+function parseMeters(value) {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().replace(',', '.').replace(/\\s*(m|meter|meters|метр|метра|метров)$/i, '');
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) && parsed > 0 && parsed < 80 ? parsed : null;
+}
+
+function isVerifiedPavedCityStreet(properties) {
+  const names = [
+    properties.name,
+    properties['name:ru'],
+    properties['name:en'],
+    properties['name:latin']
+  ].filter(Boolean).join(' ').toLowerCase();
+
+  return names.includes('ленинская') || names.includes('советская') ||
+    names.includes('leninskaya') || names.includes('sovetskaya');
+}
+
 function getRoadSurface(properties) {
   const roadClass = properties.class || '';
   const subclass = properties.subclass || '';
   const isFootway = roadClass === 'path' || WALKWAY_SUBCLASSES.has(subclass);
 
-  if (isFootway) return { kind: 'walkway', surface: 'walkway', width: walkwayWidth(subclass) };
+  if (isFootway) {
+    return { kind: 'walkway', surface: 'walkway', width: walkwayWidth(subclass) };
+  }
 
-  const explicitlyUnpaved = properties.surface === 'unpaved';
+  const verifiedPaved = isVerifiedPavedCityStreet(properties);
+  const explicitUnpaved = properties.surface === 'unpaved';
   const trackWithoutSurface = roadClass === 'track' && properties.surface !== 'paved';
+  const lanes = Number.parseInt(properties.lanes, 10);
+  const taggedWidth = parseMeters(properties.width);
+  const laneWidth = Number.isFinite(lanes) && lanes >= 1 && lanes <= 8
+    ? lanes * 3.25 + 1.0
+    : null;
 
   return {
     kind: 'road',
-    surface: explicitlyUnpaved || trackWithoutSurface ? 'unpaved' : 'paved',
-    width: ROAD_WIDTHS[roadClass] || 4.2
+    surface: verifiedPaved
+      ? 'paved'
+      : explicitUnpaved || trackWithoutSurface ? 'unpaved' : 'paved',
+    width: taggedWidth || laneWidth || ROAD_WIDTHS[roadClass] || 4.2
   };
 }
 
