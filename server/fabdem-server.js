@@ -529,7 +529,16 @@ async function generateDemTile(z, x, y) {
     );
   }
 
-  const waterMask = await getWaterMask(z, x, y);
+  let waterMask;
+  try {
+    waterMask = await getWaterMask(z, x, y);
+  } catch (error) {
+    // Water-mask availability must not block the underlying terrain tile.
+    // The vector water layer remains visible; the next request can retry the mask.
+    console.warn(`[Kamchatka water mask] ${z}/${x}/${y}: ${error?.message || error}`);
+    waterMask = new Uint8Array(TILE_SIZE * TILE_SIZE);
+  }
+
   const png = new PNG({ width: TILE_SIZE, height: TILE_SIZE });
 
   for (let index = 0; index < heights.length; index += 1) {
