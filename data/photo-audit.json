@@ -15,20 +15,24 @@
       "modelProfile": {
         "floors": 5,
         "approximateFloorHeightMeters": 3,
-        "roof": "flat-roof archetype pending photo verification",
-        "facade": "panel-building archetype; exact facade bays, balcony pattern, colour and entrance details pending a geolocated facade photo"
+        "roof": "rolled flat roof (registry description)",
+        "facade": "large-panel construction; exact facade bays, balcony pattern, colour and entrance details pending a geolocated exterior photo"
       },
       "geometryBinding": "pending_address_to_osm_footprint_match",
       "photoBinding": "pending_geolocated_facade_photo",
       "sources": [
         "https://mkdbase.ru/mkd/41-kamchatskij/g-petropavlovsk-kamchatskij/ul-ponomareva/kraj-kamchatskij-g-petropavlovsk-kamchatskij-ul-ponomareva-d-37/",
         "https://jkhdom.com/dom/kamchatskiy-kray/petropavlovsk-kamchatskiy/1200946",
-        "https://roskarta.net/Петропавловск-Камчатский/улица_Пономарева"
+        "https://roskarta.net/Петропавловск-Камчатский/улица_Пономарева",
+        "https://domscanner.ru/houses/kamchatskiy-kray/petropavlovsk-kamchatskiy/ul-ponomareva-98a788c/37-fd4ffde3/"
       ],
       "addressIdentifiers": {
         "fiasHouseId": "5301a159-527d-c888-6a5d-034ca5f99788",
         "cadastralParcel": "41:01:0010128:249"
-      }
+      },
+      "entrances": 4,
+      "buildingAreaSquareMeters": 2703.6,
+      "photoSearchNotes": "Search results surfaced registry data and apartment-listing material, but no uniquely matched exterior photograph of this exact building. No unrelated five-storey building photo is used as the facade reference."
     }
   ],
   "roads": [
