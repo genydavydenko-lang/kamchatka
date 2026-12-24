@@ -443,29 +443,58 @@ function makeTowerFeatures() {
   const features = [];
   const { lon, lat, height } = MISHENNAYA_TOWER;
 
-  features.push(polygonFeature(makeCircle(lon, lat, 0.42, 8), {
-    kind: 'mast', base: 0, height, color: '#9aa39c'
-  }));
+  function addMast(mastLon, mastLat, mastHeight, radius, color, supports = 3) {
+    features.push(polygonFeature(makeCircle(mastLon, mastLat, radius, 8), {
+      kind: 'mast',
+      base: 0,
+      height: mastHeight,
+      color
+    }));
 
-  const supportOffset = 1.75;
-  for (const dx of [-supportOffset, supportOffset]) {
-    for (const dy of [-supportOffset, supportOffset]) {
-      const longitudeScale = Math.max(1000, 111320 * Math.cos(lat * Math.PI / 180));
-      const supportLon = lon + dx / longitudeScale;
-      const supportLat = lat + dy / 110540;
-      features.push(polygonFeature(makeCircle(supportLon, supportLat, 0.16, 6), {
-        kind: 'mast-support', base: 0, height, color: '#737e79'
+    const longitudeScale = Math.max(1000, 111320 * Math.cos(mastLat * Math.PI / 180));
+    const supportOffset = radius * 2.8;
+
+    for (let index = 0; index < supports; index += 1) {
+      const angle = (index / supports) * Math.PI * 2;
+      const supportLon = mastLon + Math.cos(angle) * supportOffset / longitudeScale;
+      const supportLat = mastLat + Math.sin(angle) * supportOffset / 110540;
+      features.push(polygonFeature(makeCircle(supportLon, supportLat, Math.max(0.08, radius * 0.28), 6), {
+        kind: 'mast-support',
+        base: 0,
+        height: mastHeight * 0.94,
+        color: '#737e79'
+      }));
+    }
+
+    for (const fraction of [0.28, 0.54, 0.78]) {
+      const level = mastHeight * fraction;
+      const span = Math.max(1.0, radius * 7.5);
+      features.push(polygonFeature(makeRectangle(mastLon, mastLat, span, Math.max(0.22, radius * 0.8)), {
+        kind: 'mast-crossbar',
+        base: level,
+        height: level + Math.max(0.28, radius * 0.7),
+        color: '#8b9690'
       }));
     }
   }
 
-  for (const level of [21, 43, 65, 76]) {
-    features.push(polygonFeature(makeRectangle(lon, lat, 4.4, 4.4), {
-      kind: 'mast-crossbar',
-      base: level,
-      height: level + 0.55,
-      color: level === 76 ? '#b54d42' : '#8b9690'
-    }));
+  // The main summit transmitter is documented at approximately 80 metres.
+  addMast(lon, lat, height, 0.42, '#9aa39c', 4);
+
+  // The summit photo shows several smaller radio/communication masts around
+  // the primary tower. Their exact individual heights are not published, so
+  // these are visual scale estimates rather than surveyed values.
+  const secondaryMasts = [
+    { east: -11.5, north: 5.5, height: 28, radius: 0.19 },
+    { east: 9.0, north: 7.0, height: 21, radius: 0.16 },
+    { east: 14.0, north: -4.5, height: 16, radius: 0.13 }
+  ];
+
+  const longitudeScale = Math.max(1000, 111320 * Math.cos(lat * Math.PI / 180));
+  for (const mast of secondaryMasts) {
+    const mastLon = lon + mast.east / longitudeScale;
+    const mastLat = lat + mast.north / 110540;
+    addMast(mastLon, mastLat, mast.height, mast.radius, '#9ba49d', 3);
   }
 
   return features;
