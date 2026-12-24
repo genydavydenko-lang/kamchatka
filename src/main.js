@@ -373,8 +373,11 @@ const map = new Map({
             '#3a403d',
             ['==', ['get', 'surface'], 'unpaved'], '#a58a67',
             ['match', ['get', 'class'],
-              'track', '#9a876a',
-              'path', '#9d9a83',
+              'track', [
+                'case',
+                ['==', ['get', 'surface'], 'paved'], '#626a63',
+                '#9a876a'
+              ],
               'service', '#686d66',
               '#5e655f'
             ]
