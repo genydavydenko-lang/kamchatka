@@ -108,6 +108,170 @@ const map = new Map({
         }
       },
       {
+        id: 'coast-beaches',
+        type: 'fill',
+        source: WATER_SOURCE,
+        'source-layer': 'landcover',
+        filter: ['==', ['get', 'subclass'], 'beach'],
+        minzoom: 10,
+        paint: {
+          'fill-color': '#c9b88c',
+          'fill-opacity': 0.9
+        }
+      },
+      {
+        id: 'road-casing',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track', 'path', 'ferry']]],
+        minzoom: 5,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': '#51483d',
+          'line-opacity': 0.88,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            5, 0.45, 9, 1.2, 13, 2.8, 18, 6.2
+          ]
+        }
+      },
+      {
+        id: 'roads-main',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]],
+        minzoom: 5,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': [
+            'match', ['get', 'class'],
+            'motorway', '#e3b978',
+            'trunk', '#dfb77b',
+            'primary', '#d9c39b',
+            'secondary', '#d2c4a8',
+            'tertiary', '#c4bca9',
+            '#c4bca9'
+          ],
+          'line-opacity': 0.98,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            5, ['match', ['get', 'class'], 'motorway', 0.55, 'trunk', 0.48, 'primary', 0.4, 'secondary', 0.3, 0.25],
+            9, ['match', ['get', 'class'], 'motorway', 1.8, 'trunk', 1.6, 'primary', 1.4, 'secondary', 1.15, 0.9],
+            13, ['match', ['get', 'class'], 'motorway', 4.8, 'trunk', 4.2, 'primary', 3.6, 'secondary', 3.0, 2.5],
+            18, ['match', ['get', 'class'], 'motorway', 9.5, 'trunk', 8.5, 'primary', 7.2, 'secondary', 6.0, 5.0]
+          ]
+        }
+      },
+      {
+        id: 'roads-local',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'track', 'path']]],
+        minzoom: 9,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': [
+            'match', ['get', 'class'],
+            'track', '#b6a98e',
+            'path', '#9d9a83',
+            'service', '#c4bca9',
+            '#c4bca9'
+          ],
+          'line-opacity': 0.92,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            9, ['match', ['get', 'class'], 'minor', 0.85, 'service', 0.55, 'track', 0.45, 0.35],
+            13, ['match', ['get', 'class'], 'minor', 2.1, 'service', 1.45, 'track', 1.2, 0.85],
+            18, ['match', ['get', 'class'], 'minor', 4.4, 'service', 3.0, 'track', 2.6, 1.8]
+          ]
+        }
+      },
+      {
+        id: 'waterways',
+        type: 'line',
+        source: WATER_SOURCE,
+        'source-layer': 'waterway',
+        minzoom: 8,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round'
+        },
+        paint: {
+          'line-color': '#4a91a5',
+          'line-opacity': 0.8,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            8, 0.5, 12, 1.3, 18, 3.0
+          ]
+        }
+      },
+      {
+        id: 'harbor-markers',
+        type: 'circle',
+        source: WATER_SOURCE,
+        'source-layer': 'poi',
+        filter: ['==', ['get', 'class'], 'harbor'],
+        minzoom: 11,
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2, 16, 5],
+          'circle-color': '#e0b879',
+          'circle-stroke-color': '#3b4a47',
+          'circle-stroke-width': 1,
+          'circle-opacity': 0.95
+        }
+      },
+      {
+        id: 'port-landuse',
+        type: 'fill',
+        source: WATER_SOURCE,
+        'source-layer': 'landuse',
+        filter: ['in', ['get', 'class'], ['literal', ['industrial', 'commercial']]],
+        minzoom: 11,
+        paint: {
+          'fill-color': '#9b8970',
+          'fill-opacity': 0.24,
+          'fill-outline-color': '#bca17d'
+        }
+      },
+      {
+        id: 'building-footprints',
+        type: 'fill-extrusion',
+        source: WATER_SOURCE,
+        'source-layer': 'building',
+        minzoom: 14,
+        paint: {
+          'fill-extrusion-color': [
+            'case',
+            ['has', 'colour'], ['get', 'colour'],
+            '#b9b09b'
+          ],
+          'fill-extrusion-height': [
+            'case',
+            ['has', 'render_height'], ['to-number', ['get', 'render_height']],
+            5
+          ],
+          'fill-extrusion-base': [
+            'case',
+            ['has', 'render_min_height'], ['to-number', ['get', 'render_min_height']],
+            0
+          ],
+          'fill-extrusion-opacity': 0.88,
+          'fill-extrusion-vertical-gradient': true
+        }
+      },
+      {
         id: 'water-surfaces',
         type: 'fill',
         source: WATER_SOURCE,
@@ -152,7 +316,7 @@ const map = new Map({
   pitch: 55,
   bearing: -12,
   minZoom: 5.35,
-  maxZoom: 14,
+  maxZoom: 18,
   maxPitch: 80,
   maxBounds: MAP_LIMITS,
   renderWorldCopies: false,
