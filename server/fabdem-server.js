@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { fromUrl } from 'geotiff';
 import { VectorTile } from '@mapbox/vector-tile';
@@ -19,6 +19,10 @@ const FABDEM_BUCKET =
   'https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles';
 const WATER_TILE_URL =
   'https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf';
+const OPENFREEMAP_TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
+const OPENFREEMAP_TILE_URL = 'https://tiles.openfreemap.org/planet';
+const VECTOR_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const VECTOR_CACHE_MAX_BYTES = 12 * 1024 * 1024;
 
 // Камчатский полуостров: южная оконечность — Хайрюзово и северная часть
 // центрального полуострова. За пределами этой области DEM не выдаётся.
@@ -32,10 +36,12 @@ const REGION = Object.freeze({
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataRoot = process.env.KAMCHATKA_DATA_DIR || path.join(projectRoot, 'data');
 const cacheRoot = path.join(dataRoot, 'cache', 'fabdem-dem');
+const vectorCacheRoot = path.join(dataRoot, 'cache', 'openfreemap');
 
 const sourceImages = new Map();
 const waterMasks = new Map();
 const tileJobs = new Map();
+const vectorJobs = new Map();
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -85,6 +91,58 @@ function fabdemCellNames(southLatitude, westLongitude) {
     `N${pad(southLatitude, 2)}E${pad(westLongitude, 3)}_FABDEM_V1-2.tif`;
 
   return { group, tile, key: `${southLatitude},${westLongitude}` };
+}
+
+async function getCachedVectorResource(relativePath, remoteUrl, maxAgeMs = VECTOR_CACHE_MAX_AGE_MS) {
+  const filePath = path.join(vectorCacheRoot, relativePath);
+  let staleBytes = null;
+
+  try {
+    const [bytes, info] = await Promise.all([readFile(filePath), stat(filePath)]);
+    staleBytes = bytes;
+    if (Date.now() - info.mtimeMs < maxAgeMs) return bytes;
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+
+  if (vectorJobs.has(relativePath)) return vectorJobs.get(relativePath);
+
+  const job = (async () => {
+    try {
+      const response = await fetch(remoteUrl, {
+        headers: {
+          accept: 'application/x-protobuf, application/octet-stream, application/json'
+        },
+        signal: AbortSignal.timeout(20000)
+      });
+
+      if (!response.ok) {
+        throw new Error(`OpenFreeMap request failed: HTTP ${response.status}`);
+      }
+
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length > VECTOR_CACHE_MAX_BYTES) {
+        throw new Error(`OpenFreeMap resource exceeds ${VECTOR_CACHE_MAX_BYTES} bytes`);
+      }
+
+      await mkdir(path.dirname(filePath), { recursive: true });
+      const temporaryPath = `${filePath}.tmp-${process.pid}`;
+      await writeFile(temporaryPath, bytes);
+      await rename(temporaryPath, filePath);
+      return bytes;
+    } catch (error) {
+      if (staleBytes) {
+        console.warn(`[OpenFreeMap cache] Using stale ${relativePath}: ${error?.message || error}`);
+        return staleBytes;
+      }
+      throw error;
+    }
+  })().finally(() => {
+    vectorJobs.delete(relativePath);
+  });
+
+  vectorJobs.set(relativePath, job);
+  return job;
 }
 
 function trimLru(map, maxSize) {
@@ -395,15 +453,10 @@ async function getWaterMask(z, x, y) {
       .replace('{x}', String(x))
       .replace('{y}', String(y));
 
-    const response = await fetch(url, {
-      headers: { accept: 'application/x-protobuf, application/octet-stream' }
-    });
-
-    if (!response.ok) {
-      throw new Error(`OpenFreeMap water tile failed: HTTP ${response.status}`);
-    }
-
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const bytes = new Uint8Array(await getCachedVectorResource(
+      `${z}/${x}/${y}.pbf`,
+      url
+    ));
     const vectorTile = new VectorTile(new Pbf(bytes));
     const waterLayer = vectorTile.layers.water;
     const supersampled = new Uint8Array(MASK_SIZE * MASK_SIZE);
@@ -611,8 +664,52 @@ function createMiddleware() {
         terrain: 'FABDEM v1.2',
         resolution: '1 arc-second, approximately 30 m',
         region: REGION,
-        tileCache: cacheRoot
+        tileCache: cacheRoot,
+        vectorCache: vectorCacheRoot
       });
+      return;
+    }
+
+    const vectorTileMatch = requestUrl.pathname.match(
+      /^\\/api\\/vector\\/(\\d+)\\/(\\d+)\\/(\\d+)\\.pbf$/
+    );
+    const isTileJson = requestUrl.pathname === '/api/vector/metadata.json';
+
+    if (vectorTileMatch || isTileJson) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        sendJson(response, 405, { error: 'Method not allowed' });
+        return;
+      }
+
+      try {
+        const relativePath = isTileJson
+          ? 'metadata.json'
+          : `${vectorTileMatch[1]}/${vectorTileMatch[2]}/${vectorTileMatch[3]}.pbf`;
+        const remoteUrl = isTileJson
+          ? OPENFREEMAP_TILEJSON_URL
+          : `${OPENFREEMAP_TILE_URL}/${vectorTileMatch[1]}/${vectorTileMatch[2]}/${vectorTileMatch[3]}.pbf${requestUrl.search}`;
+        const maxAge = isTileJson ? 60 * 60 * 1000 : VECTOR_CACHE_MAX_AGE_MS;
+        const buffer = await getCachedVectorResource(relativePath, remoteUrl, maxAge);
+
+        response.statusCode = 200;
+        response.setHeader(
+          'content-type',
+          isTileJson ? 'application/json; charset=utf-8' : 'application/x-protobuf'
+        );
+        response.setHeader('content-length', buffer.length);
+        response.setHeader(
+          'cache-control',
+          isTileJson ? 'public, max-age=3600' : 'public, max-age=2592000'
+        );
+        response.setHeader('x-kamchatka-cache', 'disk');
+        response.end(request.method === 'HEAD' ? undefined : buffer);
+      } catch (error) {
+        console.error('[Kamchatka vector cache]', error);
+        sendJson(response, 502, {
+          error: 'Не удалось получить векторный тайл.',
+          details: String(error?.message || error)
+        });
+      }
       return;
     }
 
