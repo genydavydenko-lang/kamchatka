@@ -579,7 +579,7 @@ export function installUrbanMeshes(map, sourceId) {
     id: 'generated-shore-structure-meshes',
     type: 'fill-extrusion',
     source: shoreSourceId,
-    minzoom: 10.5,
+    minzoom: 11,
     paint: {
       'fill-extrusion-color': ['get', 'color'],
       'fill-extrusion-height': ['get', 'height'],
@@ -594,7 +594,7 @@ export function installUrbanMeshes(map, sourceId) {
     type: 'circle',
     source: treePointSourceId,
     minzoom: 8.5,
-    maxzoom: 12.6,
+    maxzoom: 12.2,
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 8.5, 1.2, 11, 2.2, 12.5, 3.2],
       'circle-color': [
@@ -644,9 +644,9 @@ export function installUrbanMeshes(map, sourceId) {
     type: 'circle',
     source: towerPointSourceId,
     minzoom: 8,
-    maxzoom: 12.4,
+    maxzoom: 11.5,
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 2.2, 12.3, 5],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 2.2, 11.4, 5],
       'circle-color': '#c6b9a2',
       'circle-stroke-color': '#303b3c',
       'circle-stroke-width': 1.2
