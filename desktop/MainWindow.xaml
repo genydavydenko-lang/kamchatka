@@ -23,7 +23,7 @@
                 <ProgressBar IsIndeterminate="True" Height="3" Background="#1B3038"
                              Foreground="#A7BBAA" BorderThickness="0" />
                 <TextBlock x:Name="LoadingText" Text="ЗАПУСК ЛОКАЛЬНОГО ДВИЖКА…"
-                           Margin="0,16,0,0" FontSize="10" CharacterSpacing="90"
+                           Margin="0,16,0,0" FontSize="10"
                            Foreground="#91A69F" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
