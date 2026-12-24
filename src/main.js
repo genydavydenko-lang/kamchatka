@@ -563,6 +563,22 @@ const map = new Map({
   maxBounds: MAP_LIMITS,
   renderWorldCopies: false,
   antialias: false,
+  transformRequest: (url) => {
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.hostname === 'tiles.openfreemap.org' &&
+        parsed.pathname.startsWith('/planet/')
+      ) {
+        const tilePath = parsed.pathname.slice('/planet/'.length);
+        return {
+          url: `${location.origin}/api/vector/${tilePath}${parsed.search}`
+        };
+      }
+    } catch {
+    }
+    return { url };
+  },
   attributionControl: false,
   fadeDuration: 80
 });
