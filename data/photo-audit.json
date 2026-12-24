@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-24",
+  "purpose": "Photo and source audit for address-level models, road surfaces, landmarks and coastal infrastructure.",
+  "buildings": [
+    {
+      "id": "pkgo-ponomareva-37",
+      "address": "ул. Пономарёва, 37, Петропавловск-Камчатский, Камчатский край, Россия",
+      "type": "apartment_block",
+      "constructionSeries": "1-464-АС",
+      "construction": "panel",
+      "yearBuilt": 1982,
+      "floors": 5,
+      "units": 60,
+      "modelProfile": {
+        "floors": 5,
+        "approximateFloorHeightMeters": 3,
+        "roof": "flat",
+        "facade": "repeating panel bays and vertical stairwell sections"
+      },
+      "geometryBinding": "pending_address_to_osm_footprint_match",
+      "photoBinding": "pending_geolocated_facade_photo",
+      "sources": [
+        "https://mkdbase.ru/mkd/41-kamchatskij/g-petropavlovsk-kamchatskij/ul-ponomareva/kraj-kamchatskij-g-petropavlovsk-kamchatskij-ul-ponomareva-d-37/",
+        "https://jkhdom.com/dom/kamchatskiy-kray/petropavlovsk-kamchatskiy/1200946"
+      ]
+    }
+  ],
+  "roads": [
+    {
+      "id": "pkgo-leninskaya",
+      "name": "ул. Ленинская",
+      "surface": "asphalt",
+      "status": "major_repair_completed",
+      "verifiedDate": "2026-10-28",
+      "notes": "Asphalt pavement, sidewalks, parking spaces, markings and road signs reported complete.",
+      "sources": [
+        "https://kam24.ru/news/main/20261028/133689.html",
+        "https://kamchatka.aif.ru/society/glava-petropavlovska-na-leninskoy-vypolnen-ochen-bolshoy-obem-rabot"
+      ]
+    },
+    {
+      "id": "pkgo-sovetskaya",
+      "name": "ул. Советская",
+      "surfaceRule": "paved_unless_osm_explicitly_marks_unpaved",
+      "status": "separate_reconstruction_and_public_realm_work_planned_or_in_progress_in_october_2026",
+      "notes": "Do not infer a gravel surface from temporary construction imagery. October 2026 reports describe Sovietskaya as a future stage after Leninskaya; pedestrian stair connections were being upgraded.",
+      "sources": [
+        "https://kamchatka.aif.ru/society/glava-petropavlovska-na-leninskoy-vypolnen-ochen-bolshoy-obem-rabot",
+        "https://kamchatka.aif.ru/society/v-petropavske-obnovlyayut-lestnichnye-perehody-v-istoricheskom-centre-goroda"
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "mishennaya-tv-tower",
+      "name": "Телерадиобашня на Мишенной сопке",
+      "coordinates": [
+        158.6383333,
+        53.0430556
+      ],
+      "heightMeters": 80,
+      "model": "slender mast with four supports and cross-platform levels",
+      "lod": "simplified summit marker below zoom 12.4, extruded mast above zoom 11.5",
+      "photoSources": [
+        "https://www.fotopetropavlovsk.ru/2017/09/05/antenna/",
+        "https://www.gettyimages.com/"
+      ],
+      "coordinateSources": [
+        "https://xn--80aaaoum1amgu.xn--p1acf/ru/petropavlovsk-kamchatsky",
+        "https://visitkamchatka.com/activities/petropavlovsk-kamchatskiy/"
+      ]
+    }
+  ],
+  "infrastructureRules": {
+    "footways": "Rendered as pedestrian surfaces, never automatically as gravel roads.",
+    "unpavedRoads": "Use unpaved styling only for explicit unpaved surface tags or track roads without a paved tag.",
+    "roadWidths": "Approximate class-based widths until explicit width or lane data is imported and photo-checked.",
+    "ports": "Convert mapped pier, quay, breakwater and groyne centerlines to independent buffered polygon meshes.",
+    "trees": "Procedurally place varied tree meshes inside mapped forest, wood, park, garden, orchard and nursery polygons."
+  }
+}
