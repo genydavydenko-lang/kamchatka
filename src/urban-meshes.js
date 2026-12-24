@@ -384,6 +384,7 @@ function collectTrees(features, zoom) {
   const seen = new Set();
   const spacingMeters = zoom < 10.5 ? 58 : zoom < 12 ? 36 : 22;
   const maxTrees = zoom < 10.5 ? 350 : zoom < 12 ? 520 : 900;
+  const maxTreesPerPolygon = zoom < 10.5 ? 28 : zoom < 12 ? 44 : 72;
 
   for (let featureIndex = 0; featureIndex < features.length; featureIndex += 1) {
     const feature = features[featureIndex];
@@ -417,10 +418,12 @@ function collectTrees(features, zoom) {
       const columns = Math.max(1, Math.ceil((bounds.maxLon - bounds.minLon) / stepLon));
       const rows = Math.max(1, Math.ceil((bounds.maxLat - bounds.minLat) / stepLat));
       const stride = Math.max(1, Math.ceil(Math.sqrt((columns * rows) / 130)));
+      let treesInPolygon = 0;
 
-      for (let row = 0; row < rows; row += stride) {
+      rowLoop: for (let row = 0; row < rows; row += stride) {
         for (let column = 0; column < columns; column += stride) {
           if (treePoints.length >= maxTrees) return { treeMeshes, treePoints };
+          if (treesInPolygon >= maxTreesPerPolygon) break rowLoop;
 
           const seed = hashString(`${key}:${row}:${column}`);
           const random = randomFrom(seed);
@@ -431,6 +434,7 @@ function collectTrees(features, zoom) {
           if (!pointInPolygon([lon, lat], rings)) continue;
 
           makeTreeParts(lon, lat, seed, treeMeshes, treePoints);
+          treesInPolygon += 1;
         }
       }
     }
