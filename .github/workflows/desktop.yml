@@ -1,0 +1,83 @@
+name: Build Kamchatka Desktop
+
+on:
+  push:
+    branches: [main, desktop-native]
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'server/**'
+      - 'vite.config.js'
+      - 'package.json'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'server/**'
+      - 'vite.config.js'
+      - 'package.json'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install map dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build map interface
+        run: npm run build
+
+      - name: Publish Windows desktop executable
+        run: dotnet publish desktop/Kamchatka.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true --output desktop/publish
+
+      - name: Assemble portable application
+        shell: pwsh
+        run: |
+          $publish = Join-Path (Get-Location) 'desktop/publish'
+          $runtime = Join-Path $publish 'runtime'
+          $project = Join-Path $runtime 'project'
+          New-Item -ItemType Directory -Force -Path $project | Out-Null
+
+          $node = (Get-Command node.exe).Source
+          Copy-Item $node (Join-Path $runtime 'node.exe')
+
+          Copy-Item 'node_modules' (Join-Path $project 'node_modules') -Recurse
+          Copy-Item 'dist' (Join-Path $project 'dist') -Recurse
+          Copy-Item 'server' (Join-Path $project 'server') -Recurse
+          Copy-Item 'vite.config.js' (Join-Path $project 'vite.config.js')
+          Copy-Item 'package.json' (Join-Path $project 'package.json')
+
+          @'
+          @echo off
+          start "" "%~dp0Kamchatka.Desktop.exe"
+          '@ | Set-Content -Encoding Ascii (Join-Path $publish 'START-KAMCHATKA.bat')
+
+          Compress-Archive -Path (Join-Path $publish '*') -DestinationPath 'Kamchatka-Desktop-win-x64.zip' -Force
+
+      - name: Upload Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kamchatka-Desktop-win-x64
+          path: Kamchatka-Desktop-win-x64.zip
+          if-no-files-found: error
+          retention-days: 30
