@@ -29,7 +29,10 @@ permissions:
 
 jobs:
   build-windows:
-    runs-on: windows-latest
+    # Build on Linux to avoid the Windows runner allocation failures
+    # currently affecting this repository. .NET supports cross-targeting
+    # Windows desktop projects when EnableWindowsTargeting is enabled.
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,34 +53,48 @@ jobs:
       - name: Build map interface
         run: npm run build
 
-      - name: Publish Windows desktop executable
-        run: dotnet publish desktop/Kamchatka.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:IncludeNativeLibrariesForSelfExtract=true --output desktop/publish
+      - name: Download Windows Node.js runtime
+        shell: bash
+        run: |
+          NODE_VERSION="v22.16.0"
+          curl --fail --location --silent --show-error \
+            "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-win-x64.zip" \
+            --output node-win-x64.zip
+          mkdir -p node-win-x64
+          unzip -q node-win-x64.zip -d node-win-x64
+          test -f "node-win-x64/node-${NODE_VERSION}-win-x64/node.exe"
+
+      - name: Publish Windows x64 desktop application
+        run: dotnet publish desktop/Kamchatka.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:EnableWindowsTargeting=true -p:IncludeNativeLibrariesForSelfExtract=true --output desktop/publish
 
       - name: Assemble portable application
-        shell: pwsh
+        shell: bash
         run: |
-          $publish = Join-Path (Get-Location) 'desktop/publish'
-          $runtime = Join-Path $publish 'runtime'
-          $project = Join-Path $runtime 'project'
-          New-Item -ItemType Directory -Force -Path $project | Out-Null
+          set -euo pipefail
+          PUBLISH="desktop/publish"
+          RUNTIME="$PUBLISH/runtime"
+          PROJECT="$RUNTIME/project"
+          NODE_VERSION="v22.16.0"
 
-          $node = (Get-Command node.exe).Source
-          Copy-Item $node (Join-Path $runtime 'node.exe')
+          mkdir -p "$PROJECT"
+          cp "node-win-x64/node/node-${NODE_VERSION}-win-x64/node.exe" "$RUNTIME/node.exe"
+          cp -a node_modules "$PROJECT/node_modules"
+          cp -a dist "$PROJECT/dist"
+          cp -a server "$PROJECT/server"
+          cp vite.config.js "$PROJECT/vite.config.js"
+          cp package.json "$PROJECT/package.json"
 
-          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile (Join-Path $publish 'MicrosoftEdgeWebView2Setup.exe')
+          curl --fail --location --silent --show-error \
+            "https://go.microsoft.com/fwlink/p/?LinkId=2124703" \
+            --output "$PUBLISH/MicrosoftEdgeWebView2Setup.exe"
 
-          Copy-Item 'node_modules' (Join-Path $project 'node_modules') -Recurse
-          Copy-Item 'dist' (Join-Path $project 'dist') -Recurse
-          Copy-Item 'server' (Join-Path $project 'server') -Recurse
-          Copy-Item 'vite.config.js' (Join-Path $project 'vite.config.js')
-          Copy-Item 'package.json' (Join-Path $project 'package.json')
-
-          @'
+          cat > "$PUBLISH/START-KAMCHATKA.bat" <<'BAT'
           @echo off
           start "" "%~dp0Kamchatka.Desktop.exe"
-          '@ | Set-Content -Encoding Ascii (Join-Path $publish 'START-KAMCHATKA.bat')
+          BAT
 
-          Compress-Archive -Path (Join-Path $publish '*') -DestinationPath 'Kamchatka-Desktop-win-x64.zip' -Force
+          cd "$PUBLISH"
+          zip -qr "../../Kamchatka-Desktop-win-x64.zip" .
 
       - name: Upload Windows x64 package
         uses: actions/upload-artifact@v4
