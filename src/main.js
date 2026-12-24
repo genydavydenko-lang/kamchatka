@@ -325,7 +325,8 @@ const map = new Map({
         paint: {
           'line-color': [
             'case',
-            ['match', ['get', 'name'],
+            ['match',
+              ['coalesce', ['get', 'name:ru'], ['get', 'name'], ['get', 'name:en'], ''],
               ['literal', ['Ленинская', 'ул. Ленинская', 'улица Ленинская', 'Советская', 'ул. Советская', 'улица Советская', 'Leninskaya', 'Sovetskaya']],
               true,
               false
@@ -365,7 +366,8 @@ const map = new Map({
         paint: {
           'line-color': [
             'case',
-            ['match', ['get', 'name'],
+            ['match',
+              ['coalesce', ['get', 'name:ru'], ['get', 'name'], ['get', 'name:en'], ''],
               ['literal', ['Ленинская', 'ул. Ленинская', 'улица Ленинская', 'Советская', 'ул. Советская', 'улица Советская', 'Leninskaya', 'Sovetskaya']],
               true,
               false
