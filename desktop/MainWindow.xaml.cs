@@ -59,7 +59,8 @@ public partial class MainWindow : Window
                 AutoFlush = true
             };
 
-            _port = FindFreePort();
+            _port = 43127;
+            EnsurePortAvailable(_port);
             var startInfo = new ProcessStartInfo
             {
                 FileName = nodeExecutable,
@@ -145,11 +146,19 @@ public partial class MainWindow : Window
         throw new TimeoutException("The local map server did not become ready in time.");
     }
 
-    private static int FindFreePort()
+    private static void EnsurePortAvailable(int port)
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
+        try
+        {
+            using var listener = new TcpListener(IPAddress.Loopback, port);
+            listener.Start();
+        }
+        catch (SocketException error)
+        {
+            throw new InvalidOperationException(
+                $"The local application port {port} is already in use. Close another Kamchatka instance and try again.",
+                error);
+        }
     }
 
     private void SetLoadingText(string value)
