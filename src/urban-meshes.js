@@ -215,7 +215,7 @@ function polygonFeature(geometry, properties) {
 function parseMeters(value) {
   if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
   if (typeof value !== 'string') return null;
-  const normalized = value.trim().replace(',', '.').replace(/\\s*(m|meter|meters|метр|метра|метров)$/i, '');
+  const normalized = value.trim().replace(',', '.').replace(/\s*(m|meter|meters|метр|метра|метров)$/i, '');
   const parsed = Number(normalized);
   return Number.isFinite(parsed) && parsed > 0 && parsed < 80 ? parsed : null;
 }
