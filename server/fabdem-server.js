@@ -671,7 +671,7 @@ function createMiddleware() {
     }
 
     const vectorTileMatch = requestUrl.pathname.match(
-      /^\\/api\\/vector\\/(\\d+)\\/(\\d+)\\/(\\d+)\\.pbf$/
+      /^\/api\/vector\/(\d+)\/(\d+)\/(\d+)\.pbf$/
     );
     const isTileJson = requestUrl.pathname === '/api/vector/metadata.json';
 
