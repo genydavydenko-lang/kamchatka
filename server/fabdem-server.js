@@ -30,7 +30,8 @@ const REGION = Object.freeze({
 });
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const cacheRoot = path.join(projectRoot, 'data', 'cache', 'fabdem-dem');
+const dataRoot = process.env.KAMCHATKA_DATA_DIR || path.join(projectRoot, 'data');
+const cacheRoot = path.join(dataRoot, 'cache', 'fabdem-dem');
 
 const sourceImages = new Map();
 const waterMasks = new Map();
