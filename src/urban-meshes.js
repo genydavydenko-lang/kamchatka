@@ -690,32 +690,42 @@ export function installUrbanMeshes(map, sourceId) {
         sourceLayer: 'transportation'
       });
 
+      // Shore infrastructure is processed independently first. Dense city-road
+      // tiles must never consume the cap before piers and breakwaters are reached.
       for (const feature of transportation) {
         const properties = feature.properties || {};
         const roadClass = properties.class || '';
+        if (!SHORE_WIDTHS[roadClass]) continue;
 
-        if (SHORE_WIDTHS[roadClass]) {
-          const key = geometryKey(feature, `shore:${roadClass}`);
-          if (shoreSeen.has(key)) continue;
-          shoreSeen.add(key);
+        const key = geometryKey(feature, `shore:${roadClass}`);
+        if (shoreSeen.has(key)) continue;
+        shoreSeen.add(key);
 
-          for (const part of geometryParts(feature.geometry)) {
-            const meshGeometry = part.type === 'polygon'
-              ? { type: 'Polygon', coordinates: part.coordinates }
-              : bufferLine(part.coordinates, SHORE_WIDTHS[roadClass]);
+        for (const part of geometryParts(feature.geometry)) {
+          const meshGeometry = part.type === 'polygon'
+            ? { type: 'Polygon', coordinates: part.coordinates }
+            : bufferLine(part.coordinates, SHORE_WIDTHS[roadClass]);
 
-            if (!meshGeometry) continue;
-            shoreFeatures.push(polygonFeature(meshGeometry, {
-              kind: roadClass,
-              base: 0.25,
-              height: 0.25 + SHORE_HEIGHTS[roadClass],
-              color: roadClass === 'breakwater' ? '#929994' :
-                roadClass === 'pier' ? '#bcb39e' :
-                roadClass === 'quay' ? '#aaa99f' : '#9da69f'
-            }));
-          }
-          continue;
+          if (!meshGeometry) continue;
+          shoreFeatures.push(polygonFeature(meshGeometry, {
+            kind: roadClass,
+            base: 0.25,
+            height: 0.25 + SHORE_HEIGHTS[roadClass],
+            color: roadClass === 'breakwater' ? '#929994' :
+              roadClass === 'pier' ? '#bcb39e' :
+              roadClass === 'quay' ? '#aaa99f' : '#9da69f'
+          }));
         }
+
+        if (shoreFeatures.length >= 1200) break;
+      }
+
+      for (const feature of transportation) {
+        if (roadFeatures.length >= 5200) break;
+
+        const properties = feature.properties || {};
+        const roadClass = properties.class || '';
+        if (SHORE_WIDTHS[roadClass]) continue;
 
         const style = getRoadSurface(properties);
         if (!ROAD_WIDTHS[roadClass] && style.kind !== 'walkway') continue;
@@ -743,8 +753,6 @@ export function installUrbanMeshes(map, sourceId) {
             surface_type: kind === 'plaza' ? 'plaza' : style.surface
           }));
         }
-
-        if (roadFeatures.length >= 4200 || shoreFeatures.length >= 900) break;
       }
     }
 
